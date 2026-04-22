@@ -1,0 +1,322 @@
+# =============================================================================
+# GRANTED — Nonprofit Organization Profile
+# =============================================================================
+# Fill out this file to enable the grant search agent to find matching grants
+# and draft applications on your behalf.
+#
+# Usage:
+#   python main.py search profiles/my_org.yaml    # Find matching grants
+#   python main.py draft  profiles/my_org.yaml    # Search + draft applications
+#
+# Tips:
+# - Be specific and use real data — the agent drafts from this information
+# - The "previous_answers" section is your content library; add Q&A pairs
+#   from past applications so the agent can reuse your best language
+# - Copy this file to profiles/<your_org_name>.yaml and fill it out
+# =============================================================================
+
+
+# =============================================================================
+# ORGANIZATION BASICS
+# =============================================================================
+
+name: "Your Organization Name"
+ein: "12-3456789"                    # Federal Tax ID / EIN
+website: "https://www.yourorg.org"
+founded_year: 2010
+org_type: "501c3"                    # 501c3, 501c4, 501c6, etc.
+
+# Your organization's core purpose statement (1–3 sentences)
+mission: |
+  We empower underserved youth in urban communities through quality education
+  and mentorship programs, helping them achieve their full academic potential
+  and become confident, capable leaders.
+
+# Optional: Long-term aspirational vision
+vision: |
+  A world where every young person has equal access to opportunity,
+  regardless of zip code or economic background.
+
+
+# =============================================================================
+# FOCUS AREAS
+# These drive keyword matching. Be thorough — include all relevant categories.
+#
+# Examples: education, youth development, mentorship, after-school programs,
+# arts, environment, health, housing, food security, workforce development,
+# LGBTQ+, racial equity, mental health, veterans, elderly, disabilities,
+# literacy, STEM, civic engagement, immigration, criminal justice reform
+# =============================================================================
+
+focus_areas:
+  - education
+  - youth development
+  - mentorship
+  - after-school programs
+  - academic achievement
+
+
+# =============================================================================
+# GEOGRAPHIC INFORMATION
+# =============================================================================
+
+headquarters_state: "CA"             # Two-letter state abbreviation
+headquarters_city: "Los Angeles"
+
+# Where you actually deliver services (be specific — affects grant eligibility)
+service_areas:
+  - "Los Angeles, CA"
+  - "Long Beach, CA"
+  # Add "national" if you serve the whole country
+
+
+# =============================================================================
+# FINANCIAL INFORMATION
+# =============================================================================
+
+annual_budget: 500000                # Total organizational budget in USD
+current_fiscal_year: 2026
+
+
+# =============================================================================
+# PROGRAMS
+# List each major program. The more detail you provide, the better the agent
+# can match grants to specific programs and draft targeted narratives.
+# =============================================================================
+
+programs:
+  - name: "After-School Tutoring"
+    description: |
+      Weekly one-on-one tutoring sessions for K-12 students in underserved
+      communities, focusing on math and reading. Volunteers are trained college
+      students and professionals matched to students based on subject need.
+    budget: 150000                   # Program-specific budget in USD
+    target_population: "K-12 students in underserved Los Angeles neighborhoods"
+    outcomes:
+      - "85% of participants improved their grades by at least one letter grade"
+      - "92% of participants reported increased academic confidence"
+      - "Served 280 students in the 2024-25 school year"
+
+  - name: "Summer Leadership Academy"
+    description: |
+      A 6-week intensive summer program for high school students that builds
+      leadership skills through project-based learning, community service, and
+      mentorship from local professionals.
+    budget: 75000
+    target_population: "High school students ages 14–18 in Los Angeles"
+    outcomes:
+      - "100% of graduates completed a community service project"
+      - "78% enrolled in a 2- or 4-year college within two years"
+      - "Served 45 students in summer 2024"
+
+
+# =============================================================================
+# STAFF & VOLUNTEERS
+# =============================================================================
+
+executive_director: "Jane Smith"
+staff_count: 12                      # Full-time equivalent staff
+volunteer_count: 85                  # Active volunteers
+
+
+# =============================================================================
+# IMPACT DATA
+# Quantified statistics that demonstrate your reach and effectiveness.
+# These will appear throughout grant applications — be accurate and specific.
+# =============================================================================
+
+people_served_annually: 450
+
+key_statistics:
+  - "Served 450+ youth across 5 schools in Los Angeles in 2024–25"
+  - "97% high school graduation rate among program participants"
+  - "83% of participants are from households below 200% of the federal poverty line"
+  - "Operating 15 years with consistent year-over-year growth"
+
+
+# =============================================================================
+# ORGANIZATIONAL HISTORY & CONTEXT
+# A narrative paragraph for grant writers to pull from.
+# =============================================================================
+
+history: |
+  Founded in 2010 by a coalition of educators and community leaders, our
+  organization began as a small after-school tutoring program serving 20 students
+  from a single school. Over 15 years, we have grown to serve hundreds of young
+  people annually across multiple schools and programs. Our growth has been
+  driven by consistent evidence of student success and deep community trust.
+  We have maintained fiscal health throughout, carrying six months of operating
+  reserves and clean annual audits.
+
+
+# =============================================================================
+# PARTNERSHIPS
+# Organizations you collaborate with — shows credibility and community ties.
+# =============================================================================
+
+partnerships:
+  - "Los Angeles Unified School District (program delivery partner)"
+  - "UCLA Community Programs Office (volunteer pipeline)"
+  - "Los Angeles Area Chamber of Commerce (corporate volunteer matching)"
+
+
+# =============================================================================
+# AWARDS & RECOGNITION
+# =============================================================================
+
+awards_recognition:
+  - "Best Nonprofit 2024 — LA Weekly"
+  - "Exemplary Youth Program Award — California Department of Education (2023)"
+
+
+# =============================================================================
+# PREVIOUS GRANT ANSWERS — Your Content Library
+# =============================================================================
+# This is the most powerful section. Add Q&A pairs from past grant applications.
+# The agent will draw from these when drafting new applications, adapting the
+# language to fit each funder's priorities.
+#
+# Structure: each entry has a question, your answer, and tags.
+# Tags help the agent find the right content (use lowercase keywords).
+# Common tags: mission, need, outcomes, evaluation, sustainability, budget,
+#              programs, staff, partnerships, demographics, history
+#
+# Add as many entries as you have. The more you provide, the better the drafts.
+# =============================================================================
+
+previous_answers:
+
+  - question: "Describe your organization's mission and the community need you address."
+    answer: |
+      In Los Angeles, more than one in three students in low-income neighborhoods
+      performs below grade level in reading and math, yet access to private tutoring
+      and enrichment programs remains deeply inequitable. Students from low-income
+      families are five times less likely to have access to academic support outside
+      school. Without intervention, these achievement gaps compound over time,
+      limiting opportunities for higher education and economic mobility.
+
+      Our organization exists to close this gap. Since 2010, we have delivered free,
+      high-quality tutoring and leadership development to hundreds of youth annually,
+      meeting students where they are — academically and geographically — across
+      underserved Los Angeles neighborhoods. Our evidence-based programs produce
+      measurable academic gains and cultivate the confidence and skills students
+      need to thrive beyond the classroom.
+    tags:
+      - mission
+      - need
+      - problem statement
+      - demographics
+
+  - question: "How do you measure and evaluate your program's success?"
+    answer: |
+      We use a multi-tiered evaluation framework that tracks short-term outputs
+      and long-term outcomes for every student we serve.
+
+      Quantitative measures include: pre- and post-program academic assessments
+      aligned with state standards, report card grade tracking, attendance and
+      session completion rates, and six-month and two-year college enrollment
+      follow-up for high school graduates.
+
+      Qualitative measures include: validated self-efficacy and academic confidence
+      surveys administered at program entry and exit, student focus groups, and
+      annual teacher and parent satisfaction surveys.
+
+      Our Program Director reviews all data quarterly and presents findings to the
+      Board of Directors. We engage an external evaluator every two years to
+      assess program effectiveness independently. Findings are used to refine our
+      curriculum, improve volunteer training, and allocate resources to highest-
+      impact activities. We share our evaluation reports publicly on our website.
+    tags:
+      - evaluation
+      - measurement
+      - outcomes
+      - data
+      - accountability
+
+  - question: "How does your organization ensure financial sustainability?"
+    answer: |
+      We deliberately maintain a diversified revenue mix to reduce dependence on
+      any single funding source:
+
+      - 40% foundation and corporate grants
+      - 30% government and public funding (city, county, state contracts)
+      - 20% individual donors and major gifts
+      - 10% special events and earned revenue
+
+      We maintain six months of operating reserves as required by board policy,
+      and have carried clean annual audits throughout our 15-year history. Our
+      development committee, composed of board members with fundraising expertise,
+      actively cultivates a major donor pipeline. We are currently piloting a
+      social enterprise training program that we expect to generate $30,000 in
+      annual earned revenue by 2027, further reducing grant dependence.
+    tags:
+      - sustainability
+      - financial
+      - budget
+      - funding model
+      - reserves
+
+  - question: "Describe your organization's leadership and staff capacity."
+    answer: |
+      Our organization is led by Jane Smith, Executive Director, who brings 18 years
+      of experience in youth development and nonprofit management. Under her
+      leadership, the organization has tripled in budget size and expanded to five
+      program sites. Our 12-person staff includes specialists in program delivery,
+      volunteer management, data evaluation, and development.
+
+      Day-to-day programs are managed by our Program Director, who holds an M.Ed.
+      and has 10 years of direct service experience. All staff complete 20 hours of
+      annual professional development, and we have maintained less than 10% annual
+      turnover over the past three years — a strong indicator of organizational
+      health and staff satisfaction.
+
+      Our 85 trained volunteers are recruited and managed through a formal pipeline
+      with UCLA's Community Programs Office. Volunteers complete 8 hours of training
+      before working with students and receive ongoing coaching from staff.
+    tags:
+      - staff
+      - leadership
+      - capacity
+      - volunteers
+      - organizational strength
+
+  - question: "Who does your organization serve, and how are they identified?"
+    answer: |
+      We serve youth ages 5–18 and their families in low-income neighborhoods
+      across Los Angeles. Approximately 83% of our participants qualify for free
+      or reduced-price school lunch, and 65% identify as Latino, 20% as Black or
+      African American, and 15% as other races and ethnicities.
+
+      Students are referred through our school partnerships with LAUSD, through
+      word-of-mouth among community families, and through our outreach at community
+      events. We maintain a waitlist — demand for our services consistently exceeds
+      our current capacity. All programs are provided at no cost to families, and
+      we actively remove barriers to participation by offering flexible scheduling
+      and language-accessible communications in English and Spanish.
+    tags:
+      - demographics
+      - target population
+      - eligibility
+      - community need
+      - equity
+
+  - question: "Describe a specific program outcome or success story."
+    answer: |
+      Marcus enrolled in our After-School Tutoring program in 7th grade reading
+      two years below grade level and struggling with confidence in school. After
+      two years of consistent tutoring, he tested at grade level for the first time
+      in his academic career. More importantly, he began to see himself as capable
+      — and in 10th grade, he became one of our first student mentors, supporting
+      younger students in the same program that helped him.
+
+      Marcus's story reflects a pattern we see consistently: students who gain
+      academic skills also gain the belief that they belong in college and
+      professional careers. Our 97% high school graduation rate among participants —
+      compared to the Los Angeles County average of 83% — reflects not just academic
+      progress, but a shift in how students see their own futures.
+    tags:
+      - success story
+      - outcomes
+      - impact
+      - narrative
+      - student story

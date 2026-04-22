@@ -1,0 +1,235 @@
+# Example profile: Riverside Youth Empowerment Coalition
+# This is a realistic filled-out example you can use as a reference.
+
+name: "Riverside Youth Empowerment Coalition"
+ein: "47-1234567"
+website: "https://www.ryec.org"
+founded_year: 2015
+org_type: "501c3"
+
+mission: |
+  The Riverside Youth Empowerment Coalition provides free STEM education,
+  college preparation, and career mentorship to first-generation college students
+  in Riverside County, ensuring that economic circumstances do not determine
+  a young person's future.
+
+vision: |
+  A Riverside County where every first-generation student graduates college
+  and enters a career aligned with their skills and aspirations.
+
+focus_areas:
+  - STEM education
+  - college preparation
+  - first-generation college students
+  - career mentorship
+  - workforce development
+  - youth development
+  - education equity
+
+headquarters_state: "CA"
+headquarters_city: "Riverside"
+
+service_areas:
+  - "Riverside, CA"
+  - "San Bernardino, CA"
+  - "Moreno Valley, CA"
+
+annual_budget: 750000
+current_fiscal_year: 2026
+
+programs:
+  - name: "STEM Academy"
+    description: |
+      A year-round after-school and Saturday program offering hands-on STEM
+      instruction to middle and high school students. Students engage in project-
+      based learning, compete in robotics and science fairs, and are mentored
+      by STEM professionals from local employers including Amazon, Kaiser
+      Permanente, and UC Riverside.
+    budget: 300000
+    target_population: "Middle and high school students in Riverside Unified School District"
+    outcomes:
+      - "91% of STEM Academy participants report increased interest in STEM careers"
+      - "Participants score 22 points higher on SAT Math than district average"
+      - "Served 180 students in 2024–25"
+      - "43 students competed in regional science and engineering fairs in 2024"
+
+  - name: "College Access Program"
+    description: |
+      One-on-one college advising, SAT/ACT preparation, application essay coaching,
+      and FAFSA completion support for first-generation high school juniors and
+      seniors. Students receive up to 40 hours of individualized college counseling
+      over 18 months.
+    budget: 200000
+    target_population: "First-generation college students in grades 11–12"
+    outcomes:
+      - "96% of program graduates enrolled in a 2- or 4-year college"
+      - "Average college scholarship secured per student: $18,400"
+      - "Served 95 students through college advising in 2024–25"
+      - "100% FAFSA completion rate among participants"
+
+  - name: "Career Mentorship Network"
+    description: |
+      Connects college students and recent graduates from low-income backgrounds
+      with professional mentors in their field of interest. Mentors commit to 4
+      hours per month over 12 months, supporting mentees with career exploration,
+      resume review, interview preparation, and professional networking.
+    budget: 100000
+    target_population: "First-generation college students and recent graduates ages 18–25"
+    outcomes:
+      - "88% of mentees secured internship or full-time employment within 6 months"
+      - "Active mentor network of 120 professionals across 15 industries"
+      - "Served 75 mentees in 2024"
+
+executive_director: "Dr. Maria Torres"
+staff_count: 18
+volunteer_count: 120
+
+people_served_annually: 350
+
+key_statistics:
+  - "Served 350+ first-generation students across Riverside County in 2024–25"
+  - "96% four-year college enrollment rate among College Access Program graduates"
+  - "87% of participants are from households below 200% of federal poverty line"
+  - "$1.75M in college scholarships secured for program participants since 2019"
+  - "Operating 10 years with 100% clean audits"
+
+history: |
+  Founded in 2015 by Dr. Maria Torres, a first-generation college graduate and
+  former UC Riverside admissions counselor, RYEC emerged from Dr. Torres's
+  firsthand observation of the barriers facing Riverside County's low-income youth.
+  What began as a volunteer-run SAT prep program in a church basement has grown
+  into a professionally staffed organization operating three distinct programs across
+  multiple schools and community sites. RYEC has been recognized by the Riverside
+  County Board of Supervisors and has received consecutive Excellence in Education
+  Awards from the California Department of Education.
+
+partnerships:
+  - "UC Riverside — volunteer mentors and campus visit programming"
+  - "Riverside Unified School District — official program delivery partner"
+  - "Amazon — STEM mentor volunteers and in-kind technology support"
+  - "Kaiser Permanente — health career pathway programming and volunteers"
+  - "Community Foundation of Riverside and San Bernardino Counties — fiscal sponsor for special projects"
+
+awards_recognition:
+  - "Excellence in Education Award — California Department of Education (2023, 2024)"
+  - "Outstanding Nonprofit of the Year — Riverside County Board of Supervisors (2022)"
+  - "Impact Award — Community Foundation of Riverside & San Bernardino (2021)"
+
+previous_answers:
+
+  - question: "Describe the need your organization addresses."
+    answer: |
+      Riverside County is home to one of California's fastest-growing populations,
+      yet first-generation college students face persistent structural barriers to
+      higher education. Only 29% of Riverside County adults hold a college degree —
+      well below the California average of 37%. Among students at Riverside Unified
+      high schools, 68% are eligible for free or reduced-price lunch, yet fewer than
+      half of graduates enroll in a four-year college. First-generation students are
+      twice as likely to drop out of college once enrolled, often due to lack of
+      navigational support — they simply don't know what they don't know.
+
+      RYEC exists to address this gap directly. We provide the tools, knowledge,
+      and relationships that students from college-educated families take for granted:
+      rigorous academic enrichment, insider knowledge of the college application
+      process, and mentors who look like them and have navigated the path ahead.
+    tags:
+      - need
+      - problem statement
+      - demographics
+      - first generation
+      - education equity
+
+  - question: "Describe your theory of change."
+    answer: |
+      RYEC operates on a three-part theory of change:
+
+      1. SKILLS: Students cannot pursue what they cannot see themselves achieving.
+      We build academic confidence and competency through rigorous STEM education
+      and individualized college preparation, ensuring students are genuinely
+      prepared for college-level work.
+
+      2. KNOWLEDGE: The college application process — financial aid, essay writing,
+      school selection, FAFSA — is complex and culturally specific. First-generation
+      students and families lack access to this knowledge. We provide it, demystifying
+      the process and ensuring no student loses a college opportunity to paperwork
+      or lack of information.
+
+      3. NETWORKS: Research consistently shows that social capital — knowing the
+      right people — is a powerful driver of career success. Our mentorship network
+      connects students with professionals who help them navigate career pathways,
+      build professional networks, and land their first opportunities.
+
+      Together, these three pillars close the opportunity gap from multiple directions.
+    tags:
+      - theory of change
+      - model
+      - approach
+      - programs
+
+  - question: "How do you center equity and inclusion in your work?"
+    answer: |
+      Equity is not a program component at RYEC — it is the organizational reason
+      for being. Every design decision, from tuition-free programming to Spanish-
+      language outreach, is made with the explicit goal of reducing barriers for
+      students who have been historically underserved.
+
+      Our staff reflects the communities we serve: 70% of our team are people of
+      color, and 60% are first-generation college graduates themselves. Our board
+      includes six community members with lived experience of the barriers our
+      students face. We conduct an annual equity audit of our programs and outcomes,
+      examining whether our services reach the students with the greatest need and
+      produce equitable outcomes across racial, gender, and geographic subgroups.
+
+      We actively partner with community organizations, faith institutions, and schools
+      in the neighborhoods with the highest need, ensuring that geography and
+      transportation are not additional barriers to access.
+    tags:
+      - equity
+      - inclusion
+      - diversity
+      - community
+      - representation
+
+  - question: "Describe your organization's financial health and sustainability."
+    answer: |
+      RYEC maintains strong financial health, evidenced by clean annual audits,
+      a growing reserve fund, and a diversified revenue base.
+
+      Our revenue mix in fiscal year 2025:
+      - Government contracts and grants: 35%
+      - Foundation grants: 38%
+      - Corporate partnerships: 15%
+      - Individual donors and special events: 12%
+
+      We hold five months of operating reserves, consistent with our board-approved
+      financial policy. We have operated without a budget deficit for seven consecutive
+      years. Our development strategy prioritizes multi-year relationships with funders
+      and a growing individual donor base that reduces dependence on institutional
+      funding cycles. We have three multi-year foundation commitments in place for
+      2025–2027, providing $420,000 in secured future revenue.
+    tags:
+      - sustainability
+      - financial
+      - budget
+      - revenue
+      - reserves
+
+  - question: "What is the requested funding amount and how will it be used?"
+    answer: |
+      We are requesting $75,000 to support our STEM Academy program for one year.
+      Funds will be allocated as follows:
+
+      - Personnel (Program Coordinator, 0.5 FTE): $35,000
+      - Curriculum materials and lab supplies: $18,000
+      - Technology and equipment: $12,000
+      - Transportation and field experiences: $7,000
+      - Evaluation and data systems: $3,000
+
+      This grant will enable us to serve 60 additional students, expanding our
+      STEM Academy from 180 to 240 participants. All funds will be expended within
+      the 12-month grant period. A full budget is available upon request.
+    tags:
+      - budget
+      - funding request
+      - use of funds
+      - program budget
