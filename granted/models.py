@@ -1,6 +1,18 @@
 from __future__ import annotations
-from typing import Optional
-from pydantic import BaseModel, Field
+from enum import Enum
+from typing import Optional, Union
+from pydantic import BaseModel, Field, field_validator
+
+
+def _parse_currency(v) -> Optional[float]:
+    """Accept '$1,234.56', '1234.56', or None."""
+    if v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str):
+        return float(v.replace("$", "").replace(",", "").strip())
+    raise ValueError(f"Cannot parse as a dollar amount: {v!r}")
 
 
 class Program(BaseModel):
@@ -9,6 +21,11 @@ class Program(BaseModel):
     budget: Optional[float] = None
     target_population: Optional[str] = None
     outcomes: list[str] = Field(default_factory=list)
+
+    @field_validator("budget", mode="before")
+    @classmethod
+    def parse_budget(cls, v):
+        return _parse_currency(v)
 
 
 class PreviousAnswer(BaseModel):
@@ -43,6 +60,11 @@ class NonprofitProfile(BaseModel):
     annual_budget: Optional[float] = None
     current_fiscal_year: Optional[int] = None
 
+    @field_validator("annual_budget", mode="before")
+    @classmethod
+    def parse_annual_budget(cls, v):
+        return _parse_currency(v)
+
     # Programs
     programs: list[Program] = Field(default_factory=list)
 
@@ -64,19 +86,32 @@ class NonprofitProfile(BaseModel):
     previous_answers: list[PreviousAnswer] = Field(default_factory=list)
 
 
-class GrantResult(BaseModel):
-    """A grant opportunity from GrantWatch."""
-    grant_id: str
-    title: str
-    funder: str
+class GrantStatus(str, Enum):
+    new = "new"           # discovered, not yet drafted
+    drafting = "drafting" # agent is currently working on it
+    drafted = "drafted"   # draft saved, awaiting human review
+    submitted = "submitted"  # human has submitted the application
+    rejected = "rejected" # not a fit, or deadline passed — skip on future runs
+    skipped = "skipped"   # manually excluded by user
+
+
+class LedgerEntry(BaseModel):
+    """A grant opportunity tracked in the org's grant ledger."""
+    grant_id: str                          # normalized URL used as stable ID
+    url: str
+    title: Optional[str] = None
+    funder: Optional[str] = None
     deadline: Optional[str] = None
     amount_min: Optional[float] = None
     amount_max: Optional[float] = None
-    description: str
-    eligibility: Optional[str] = None
+    description: Optional[str] = None
     focus_areas: list[str] = Field(default_factory=list)
-    url: Optional[str] = None
-    raw: dict = Field(default_factory=dict)
+    status: GrantStatus = GrantStatus.new
+    fit_score: Optional[int] = None        # 1–10, agent-assigned
+    draft_path: Optional[str] = None      # path to saved Markdown draft
+    notes: Optional[str] = None
+    discovered_at: Optional[str] = None
+    drafted_at: Optional[str] = None
 
 
 class ApplicationDraft(BaseModel):
@@ -84,7 +119,7 @@ class ApplicationDraft(BaseModel):
     grant_id: str
     grant_title: str
     funder: str
-    nonprofit_name: str
+    nonprofit_name: str = ""   # injected by tool handler, not passed by agent
     deadline: Optional[str] = None
     amount_requested: Optional[float] = None
     sections: dict[str, str] = Field(default_factory=dict)

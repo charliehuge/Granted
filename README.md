@@ -1,18 +1,22 @@
 # Granted
 
-An AI agent that searches for grants your nonprofit qualifies for and drafts the applications.
+An AI agent that finds grant opportunities for your nonprofit and drafts the applications.
 
-**Powered by:** Claude claude-opus-4-7 (Anthropic) + GrantWatch API
+**Powered by:** Claude (Anthropic) + Tavily web search
 
 ---
 
-## How It Works
+## How it works
 
-1. You fill out `profiles/my_org.yaml` with your nonprofit's information once
-2. Run the agent — it searches GrantWatch using dozens of keyword combinations matching your mission, programs, and geography
-3. The agent evaluates which grants you're most likely to win
-4. For each top match, it drafts a complete application using your profile data and your past application answers
-5. Drafts are saved as Markdown files in `outputs/` for your team to review and finalize
+1. **Fill out your profile once** — `profiles/my_org.yaml` describes your nonprofit: mission, programs, geography, impact data, and a library of your best past grant answers.
+
+2. **Run discovery** — the agent searches the web systematically using dozens of targeted queries, fetches grant pages for full details, evaluates fit against your profile, and saves matches to a local grant ledger.
+
+3. **Review the ledger** — check what was found, mark anything you want to skip.
+
+4. **Run drafting** — for each new grant, the agent fetches the page, detects whether it wants a structured Q&A or a narrative proposal, and drafts a complete tailored application.
+
+5. **Copy and submit** — drafts are saved as Markdown files, ready to paste into Google Docs, Word, a grant portal, or a PDF.
 
 ---
 
@@ -21,8 +25,10 @@ An AI agent that searches for grants your nonprofit qualifies for and drafts the
 ### Requirements
 
 - Python 3.11+
-- A paid [GrantWatch](https://www.grantwatch.com) subscription with API access
-- An [Anthropic API](https://console.anthropic.com) key
+- An [Anthropic API key](https://console.anthropic.com) (Claude)
+- A [Tavily API key](https://app.tavily.com) (web search — free tier available)
+
+New to Tavily? See [docs/tavily-setup.md](docs/tavily-setup.md) for a plain-English intro and step-by-step setup.
 
 ### Install
 
@@ -32,58 +38,103 @@ cd Granted
 pip install -r requirements.txt
 ```
 
-### Configure API Keys
+### Configure
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edit `.env` and add your API keys:
 
 ```
 ANTHROPIC_API_KEY=your_key_here
-GRANTWATCH_API_KEY=your_key_here
+TAVILY_API_KEY=tvly-your_key_here
 ```
 
-### Create Your Nonprofit Profile
+### Create your nonprofit profile
 
 ```bash
 cp profiles/template.yaml profiles/my_org.yaml
 ```
 
-Open `profiles/my_org.yaml` and fill it out. The more detail you provide, the better the grant matches and application drafts will be.
+Open `profiles/my_org.yaml` and fill it out. The more detail you provide, the better the grant matches and drafts will be. See `profiles/example.yaml` for a complete reference.
 
-See `profiles/example.yaml` for a fully filled-out reference.
+> **Privacy note:** Real org profiles are gitignored by default. Only `template.yaml` and the fictional `example.yaml` are committed. Your org's data stays on your machine.
 
 ---
 
 ## Usage
 
-### Search for matching grants (no drafting)
+### 1. Discover grants
 
 ```bash
-python main.py search profiles/my_org.yaml
+python main.py discover profiles/my_org.yaml
 ```
 
-### Search and draft applications
+The agent searches the web for matching grants and saves them to the ledger (`ledger/my_org.json`). This typically runs 12–15 searches and takes 2–5 minutes.
+
+**Optional: pre-seed known grants**
+
+If you already know of specific grants you want to apply to, add them to a seed file before running discovery:
+
+```bash
+cp seeds/example.yaml seeds/my_org.yaml
+# Edit seeds/my_org.yaml with your known grants
+python main.py discover profiles/my_org.yaml
+```
+
+The agent will load your seed file first, then sweep the web for additional matches.
+
+### 2. Check the ledger
+
+```bash
+python main.py status profiles/my_org.yaml
+```
+
+Shows all discovered grants and their status. Use this to review before drafting — you can manually edit the ledger JSON to mark any grants as `skipped` or `rejected`.
+
+### 3. Draft applications
 
 ```bash
 python main.py draft profiles/my_org.yaml
 ```
 
-Application drafts are saved to `outputs/` as Markdown files with all standard sections.
+For each `new` grant in the ledger, the agent:
+- Fetches the grant page to get full details and any specific questions
+- Detects the format (structured Q&A or narrative proposal)
+- Drafts a complete, tailored application
+- Saves it as a Markdown file in `outputs/`
 
-### Custom output directory
+Drafts are marked as `drafted` in the ledger so they won't be re-drafted on future runs.
 
-```bash
-python main.py draft profiles/my_org.yaml --output-dir /path/to/folder
-```
+### 4. Review and submit
+
+Open the Markdown files in `outputs/`. Each draft includes:
+- All application sections (or answers to specific questions)
+- Agent notes flagging anything that needs your attention
+
+Copy the content into your submission portal, Google Doc, or Word file. Personalize before submitting — the agent produces a strong first draft; your team adds the finishing touches.
 
 ---
 
-## Profile Structure
+## Grant ledger statuses
 
-Your `profiles/my_org.yaml` file is the source of truth. Key sections:
+| Status | Meaning |
+|---|---|
+| `new` | Discovered, not yet drafted |
+| `drafting` | Agent is currently working on it |
+| `drafted` | Draft saved in `outputs/` — ready for your review |
+| `submitted` | You've submitted the application |
+| `rejected` | Not a fit or deadline passed — skipped on future runs |
+| `skipped` | Manually excluded |
+
+You can edit the ledger JSON directly to change any status.
+
+---
+
+## Profile structure
+
+Your `profiles/my_org.yaml` is the agent's source of truth. Key sections:
 
 | Section | Purpose |
 |---|---|
@@ -93,15 +144,15 @@ Your `profiles/my_org.yaml` file is the source of truth. Key sections:
 | `key_statistics`, `people_served_annually` | Impact data used throughout applications |
 | `previous_answers` | **Your content library** — reusable Q&A from past applications |
 
-The `previous_answers` section is the most powerful part. Every time you complete a grant application, add your best answers here (with tags). The agent will draw from them when drafting future applications, so your library improves over time.
+The `previous_answers` section is the most powerful part. Every time you complete a grant application, add your best answers here with tags. The agent draws from them when drafting, so your library improves over time.
 
-Common answer tags: `mission`, `need`, `outcomes`, `evaluation`, `sustainability`, `budget`, `staff`, `equity`, `theory of change`, `demographics`
+Common tags: `mission`, `need`, `outcomes`, `evaluation`, `sustainability`, `budget`, `staff`, `equity`, `BIPOC`, `youth`, `community`
 
 ---
 
-## Output Files
+## Output files
 
-Drafts are saved to `outputs/` as `YYYYMMDD_HHMMSS_<Grant Title>.md`, structured as:
+Drafts are saved to `outputs/` as `YYYYMMDD_HHMMSS_<Grant Title>.md`:
 
 ```markdown
 # Grant Application Draft: [Grant Title]
@@ -109,6 +160,8 @@ Drafts are saved to `outputs/` as `YYYYMMDD_HHMMSS_<Grant Title>.md`, structured
 **Funder:** ...
 **Deadline:** ...
 **Amount Requested:** $...
+**Applicant:** Your Org Name
+**Grant ID:** https://...
 
 ---
 
@@ -118,57 +171,47 @@ Drafts are saved to `outputs/` as `YYYYMMDD_HHMMSS_<Grant Title>.md`, structured
 ## Organization Background
 ...
 
-## Statement of Need
-...
-
-## Program Description
-...
-
-## Evaluation Plan
-...
-
-## Budget Narrative
-...
-
-## Organizational Sustainability
-...
+[etc.]
 
 ---
 
 ## Agent Notes
-[Areas needing human review, eligibility questions, etc.]
+[Internal notes — do not include in submission]
 ```
 
-Always review and personalize drafts before submitting. The agent produces a strong first draft — your team brings the finishing touches.
+---
+
+## Using with multiple organizations
+
+Run once per org profile:
+
+```bash
+python main.py discover profiles/connect_beyond.yaml
+python main.py discover profiles/asheville_skate_foundation.yaml
+```
+
+Each org gets its own ledger (`ledger/connect_beyond.json`, etc.) and its own seed file (`seeds/connect_beyond.yaml`). Outputs go to the same `outputs/` folder, namespaced by timestamp and grant title.
 
 ---
 
-## Sharing with Other Nonprofits
+## Cost
 
-This tool is designed to be easily adopted by any nonprofit:
+| Service | Cost |
+|---|---|
+| Tavily (discovery) | Free tier: 1,000 searches/month. One discover run ≈ 30 searches. |
+| Anthropic / Claude (drafting) | ~$2–10 per full discover + draft run using Claude Opus |
 
-1. Fork or copy this repository
-2. Create a new `profiles/` YAML file specific to the organization
+The nonprofit profile is prompt-cached, which significantly reduces Claude API costs on repeated runs.
+
+---
+
+## Sharing with other nonprofits
+
+This tool is free and open source. To use it for a new org:
+
+1. Fork or clone this repository
+2. Create `profiles/my_org.yaml` for the new organization
 3. Add API keys to `.env`
-4. Run the agent
+4. Run `python main.py discover profiles/my_org.yaml`
 
-Each nonprofit keeps their own `profiles/*.yaml` file. The code and agent configuration are shared.
-
----
-
-## GrantWatch API
-
-The agent uses the [GrantWatch](https://www.grantwatch.com) paid API to search their database of grant opportunities. A GrantWatch subscription with API access is required.
-
-- API documentation: https://www.grantwatch.com/api/
-- The API client is in `granted/grantwatch.py`
-- Verify the exact endpoint URLs and authentication method match your subscription
-
----
-
-## Cost Notes
-
-- The agent uses `claude-opus-4-7` with adaptive thinking
-- The nonprofit profile is cached between tool calls to reduce token costs
-- A typical search + draft run uses ~50,000–150,000 tokens depending on the number of grants found and applications drafted
-- At Anthropic's pricing ($5/M input, $25/M output), a full run costs roughly $2–10
+No org-specific data is committed to the repo. Each nonprofit maintains their own profile, seed file, and ledger locally.

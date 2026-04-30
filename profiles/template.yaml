@@ -5,8 +5,9 @@
 # and draft applications on your behalf.
 #
 # Usage:
-#   python main.py search profiles/my_org.yaml    # Find matching grants
-#   python main.py draft  profiles/my_org.yaml    # Search + draft applications
+#   python main.py discover profiles/my_org.yaml  # Search web for matching grants
+#   python main.py draft    profiles/my_org.yaml  # Draft applications for new grants
+#   python main.py status   profiles/my_org.yaml  # Show ledger summary
 #
 # Tips:
 # - Be specific and use real data — the agent drafts from this information

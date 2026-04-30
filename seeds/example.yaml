@@ -1,0 +1,38 @@
+# Pre-seed grant list for: Riverside Youth Empowerment Coalition (example org)
+#
+# Add any grants you already know about here — from word of mouth, past
+# applications, newsletters, or your own research. The discovery agent will
+# load these before running its web sweep, so it won't waste time re-discovering
+# grants you've already identified, and it will draft applications for them too.
+#
+# HOW TO CREATE YOURS:
+#   Copy this file to seeds/<YourOrgName>.yaml (e.g. seeds/ConnectBeyondFestival.yaml)
+#   Fill it in with grants you already know about.
+#   Run: python main.py discover profiles/my_org.yaml
+#
+# STATUS OPTIONS:
+#   new       — not yet drafted (agent will draft this)
+#   drafted   — draft already exists, skip drafting
+#   submitted — already submitted, skip entirely
+#   rejected  — not a fit or deadline passed, skip entirely
+#   skipped   — manually excluding for now
+
+grants:
+  - url: "https://www.somearts.org/grants/community-arts"
+    title: "Community Arts Grant"
+    funder: "Some Arts Foundation"
+    deadline: "2026-07-15"
+    status: "new"
+    notes: "Heard about this from a peer org at the regional conference"
+
+  - url: "https://www.examplefoundation.org/education-grants"
+    title: "Education Innovation Grant"
+    funder: "Example Foundation"
+    deadline: "2026-08-01"
+    status: "new"
+
+  - url: "https://www.pastgrant.org/apply"
+    title: "Grant We Already Submitted To"
+    funder: "Past Funder"
+    status: "submitted"
+    notes: "Submitted March 2026, decision expected June 2026"

@@ -205,3 +205,16 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Claude Code
+.claude/settings.local.json
+
+# Granted — private nonprofit data (never commit real org data)
+# Only template.yaml and example.yaml (fictional org) are committed.
+profiles/*
+!profiles/template.yaml
+!profiles/example.yaml
+seeds/*
+!seeds/example.yaml
+ledger/
+outputs/
