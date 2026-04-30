@@ -1,7 +1,7 @@
 from __future__ import annotations
 from enum import Enum
 from typing import Optional, Union
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, PrivateAttr, field_validator
 
 
 def _parse_currency(v) -> Optional[float]:
@@ -39,6 +39,25 @@ class PreviousAnswer(BaseModel):
 
 class NonprofitProfile(BaseModel):
     """Complete profile of a nonprofit organization used for grant matching and application drafting."""
+
+    _source_yaml: str = PrivateAttr(default="")
+
+    @classmethod
+    def from_yaml_file(cls, path: str) -> "NonprofitProfile":
+        import yaml
+        with open(path, encoding="utf-8") as f:
+            raw = f.read()
+        obj = cls(**yaml.safe_load(raw))
+        obj._source_yaml = raw
+        return obj
+
+    @property
+    def source_yaml(self) -> str:
+        if self._source_yaml:
+            return self._source_yaml
+        import yaml
+        return yaml.dump(self.model_dump(), allow_unicode=True, default_flow_style=False)
+
     # Basic info
     name: str
     ein: Optional[str] = None

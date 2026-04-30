@@ -255,10 +255,9 @@ _DRAFT_TOOLS = [
 class GrantAgent:
     """Orchestrates grant discovery and application drafting using Claude with tool use."""
 
-    def __init__(self, config: Config, profile: NonprofitProfile, profile_yaml: str):
+    def __init__(self, config: Config, profile: NonprofitProfile):
         self.config = config
         self.profile = profile
-        self.profile_yaml = profile_yaml
         self.anthropic = anthropic.Anthropic(api_key=config.anthropic_api_key)
         self.tavily = TavilySearch(api_key=config.tavily_api_key)
         self.output_dir = Path(config.output_dir)
@@ -272,7 +271,7 @@ class GrantAgent:
             {"type": "text", "text": mode_prompt},
             {
                 "type": "text",
-                "text": f"## Nonprofit Organization Profile\n\n```yaml\n{self.profile_yaml}\n```",
+                "text": f"## Nonprofit Organization Profile\n\n```yaml\n{self.profile.source_yaml}\n```",
                 "cache_control": {"type": "ephemeral"},
             },
         ]
@@ -532,12 +531,3 @@ class GrantAgent:
         self.close()
 
 
-def load_profile(path: str) -> tuple[NonprofitProfile, str]:
-    """Load and validate a nonprofit profile from a YAML file."""
-    import yaml
-
-    with open(path, encoding="utf-8") as f:
-        raw = f.read()
-    data = yaml.safe_load(raw)
-    profile = NonprofitProfile(**data)
-    return profile, raw
