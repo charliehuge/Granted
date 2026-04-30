@@ -17,10 +17,10 @@ from rich.panel import Panel
 from rich.table import Table
 from rich import box
 
-from granted.agent import GrantAgent, load_profile
+from granted.agent import GrantAgent
 from granted.config import Config
 from granted.ledger import Ledger, org_slug
-from granted.models import GrantStatus
+from granted.models import GrantStatus, NonprofitProfile
 
 app = typer.Typer(
     help="AI-powered grant discovery and application drafting for nonprofits.",
@@ -51,7 +51,7 @@ def _load_all(profile_path: Path):
         raise typer.Exit(1)
 
     try:
-        profile, profile_yaml = load_profile(str(profile_path))
+        profile = NonprofitProfile.from_yaml_file(str(profile_path))
     except Exception as e:
         console.print(f"[red]Failed to load profile:[/red] {e}")
         raise typer.Exit(1)
@@ -63,7 +63,7 @@ def _load_all(profile_path: Path):
         raise typer.Exit(1)
 
     ledger = Ledger.for_profile(profile.name)
-    return profile, profile_yaml, config, ledger
+    return profile, config, ledger
 
 
 def _print_header(profile_name: str, mission: str, mode: str):
@@ -89,7 +89,7 @@ def discover(
     Run 'draft' next to generate applications for new grants.
     """
     _setup_logging(verbose)
-    nonprofit, profile_yaml, config, ledger = _load_all(profile)
+    nonprofit, config, ledger = _load_all(profile)
     _print_header(nonprofit.name, nonprofit.mission, "Grant Discovery")
 
     # Load pre-seed file (default path: seeds/<OrgSlug>.yaml)
@@ -104,7 +104,7 @@ def discover(
     existing_count = len(ledger.all_entries())
     console.print(f"[dim]Ledger:[/dim] {existing_count} existing grant(s)\n")
 
-    with GrantAgent(config, nonprofit, profile_yaml) as agent:
+    with GrantAgent(config, nonprofit) as agent:
         new_count = agent.discover(ledger)
 
     console.print(
@@ -134,7 +134,7 @@ def draft(
     Run 'discover' first to populate the ledger.
     """
     _setup_logging(verbose)
-    nonprofit, profile_yaml, config, ledger = _load_all(profile)
+    nonprofit, config, ledger = _load_all(profile)
     _print_header(nonprofit.name, nonprofit.mission, "Application Drafting")
     config.output_dir = str(output_dir)
 
@@ -149,7 +149,7 @@ def draft(
 
     console.print(f"Drafting applications for [bold]{len(new_grants)}[/bold] grant(s)...\n")
 
-    with GrantAgent(config, nonprofit, profile_yaml) as agent:
+    with GrantAgent(config, nonprofit) as agent:
         saved = agent.draft(ledger)
 
     if saved:
@@ -172,7 +172,7 @@ def status(
         raise typer.Exit(1)
 
     try:
-        nonprofit, _ = load_profile(str(profile))
+        nonprofit = NonprofitProfile.from_yaml_file(str(profile))
     except Exception as e:
         console.print(f"[red]Failed to load profile:[/red] {e}")
         raise typer.Exit(1)
