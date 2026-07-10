@@ -1,18 +1,30 @@
 from __future__ import annotations
+import logging
 from enum import Enum
-from typing import Optional, Union
-from pydantic import BaseModel, Field, PrivateAttr, field_validator
+from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_currency(v) -> Optional[float]:
-    """Accept '$1,234.56', '1234.56', or None."""
+    """Accept '$1,234.56', '1234.56', or None.
+
+    Unparseable values ("TBD", "50k", "unknown") are treated as unknown and
+    return None rather than failing the whole profile load.
+    """
     if v is None:
         return None
     if isinstance(v, (int, float)):
         return float(v)
     if isinstance(v, str):
-        return float(v.replace("$", "").replace(",", "").strip())
-    raise ValueError(f"Cannot parse as a dollar amount: {v!r}")
+        try:
+            return float(v.replace("$", "").replace(",", "").strip())
+        except ValueError:
+            logger.warning("Could not parse %r as a dollar amount; treating as unknown", v)
+            return None
+    logger.warning("Could not parse %r as a dollar amount; treating as unknown", v)
+    return None
 
 
 class Program(BaseModel):
@@ -39,6 +51,10 @@ class PreviousAnswer(BaseModel):
 
 class NonprofitProfile(BaseModel):
     """Complete profile of a nonprofit organization used for grant matching and application drafting."""
+
+    # Reject unknown keys so profile typos (e.g. "websit:") fail loudly instead
+    # of being silently dropped.
+    model_config = ConfigDict(extra="forbid")
 
     _source_yaml: str = PrivateAttr(default="")
 
@@ -126,7 +142,7 @@ class LedgerEntry(BaseModel):
     description: Optional[str] = None
     focus_areas: list[str] = Field(default_factory=list)
     status: GrantStatus = GrantStatus.new
-    fit_score: Optional[int] = None        # 1–10, agent-assigned
+    fit_score: Optional[int] = Field(default=None, ge=1, le=10)  # agent-assigned
     draft_path: Optional[str] = None      # path to saved Markdown draft
     notes: Optional[str] = None
     discovered_at: Optional[str] = None

@@ -11,8 +11,13 @@ from pathlib import Path
 from typing import Optional
 
 import yaml
+from pydantic import ValidationError
 
 from .models import GrantStatus, LedgerEntry
+
+
+class LedgerError(Exception):
+    """Raised when a ledger file cannot be read or contains invalid data."""
 
 
 def org_slug(name: str) -> str:
@@ -27,9 +32,27 @@ class Ledger:
         self._load()
 
     def _load(self):
-        if self.path.exists():
+        if not self.path.exists():
+            return
+        try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as e:
+            raise LedgerError(
+                f"Ledger file {self.path} is not valid JSON (line {e.lineno}, column {e.colno}: {e.msg}). "
+                f"Fix or delete the file and re-run discovery."
+            ) from e
+        if not isinstance(data, dict):
+            raise LedgerError(
+                f"Ledger file {self.path} must contain a JSON object mapping grant IDs to entries, "
+                f"got {type(data).__name__}."
+            )
+        try:
             self._entries = {k: LedgerEntry(**v) for k, v in data.items()}
+        except (ValidationError, TypeError) as e:
+            raise LedgerError(
+                f"Ledger file {self.path} contains an invalid entry: {e}. "
+                f"Fix or delete the file and re-run discovery."
+            ) from e
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -54,11 +77,15 @@ class Ledger:
         return self._entries.get(grant_id)
 
     def update(self, grant_id: str, **kwargs):
-        """Update fields on an existing entry."""
-        if grant_id in self._entries:
-            entry = self._entries[grant_id]
-            for k, v in kwargs.items():
-                setattr(entry, k, v)
+        """Update fields on an existing entry. Raises KeyError if the grant_id is unknown."""
+        if grant_id not in self._entries:
+            raise KeyError(
+                f"Grant {grant_id!r} is not in the ledger {self.path}. "
+                f"Check the grant_id against the 'list' output."
+            )
+        entry = self._entries[grant_id]
+        for k, v in kwargs.items():
+            setattr(entry, k, v)
 
     def entries_by_status(self, *statuses: GrantStatus) -> list[LedgerEntry]:
         return [e for e in self._entries.values() if e.status in statuses]
