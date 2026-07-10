@@ -124,7 +124,7 @@ class NonprofitProfile(BaseModel):
 
 class GrantStatus(str, Enum):
     new = "new"           # discovered, not yet drafted
-    drafting = "drafting" # agent is currently working on it
+    drafting = "drafting" # legacy — kept so existing ledgers load; never set by the current flow
     drafted = "drafted"   # draft saved, awaiting human review
     submitted = "submitted"  # human has submitted the application
     rejected = "rejected" # not a fit, or deadline passed — skip on future runs
@@ -133,6 +133,11 @@ class GrantStatus(str, Enum):
 
 class LedgerEntry(BaseModel):
     """A grant opportunity tracked in the org's grant ledger."""
+
+    # Re-validate on field assignment so Ledger.update can't write values that
+    # would fail validation on the next load.
+    model_config = ConfigDict(validate_assignment=True)
+
     grant_id: str                          # normalized URL used as stable ID
     url: str
     title: str | None = None
@@ -155,7 +160,7 @@ class ApplicationDraft(BaseModel):
     grant_id: str
     grant_title: str
     funder: str
-    nonprofit_name: str = ""   # injected by tool handler, not passed by agent
+    nonprofit_name: str
     deadline: str | None = None
     amount_requested: float | None = None
     sections: dict[str, str] = Field(default_factory=dict)

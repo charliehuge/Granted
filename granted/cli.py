@@ -23,22 +23,20 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import NoReturn
 
 from pydantic import ValidationError
 
 if __package__ in (None, ""):
     # Running as a script (python3 /path/to/granted/cli.py): make the package importable.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    from granted.drafts import write_draft_markdown
-    from granted.ledger import Ledger, LedgerError, org_slug
-    from granted.models import ApplicationDraft, GrantStatus, LedgerEntry, NonprofitProfile
-else:
-    from .drafts import write_draft_markdown
-    from .ledger import Ledger, LedgerError, org_slug
-    from .models import ApplicationDraft, GrantStatus, LedgerEntry, NonprofitProfile
+
+from granted.drafts import write_draft_markdown
+from granted.ledger import Ledger, LedgerError, normalize_grant_url, org_slug
+from granted.models import ApplicationDraft, GrantStatus, LedgerEntry, NonprofitProfile
 
 
-def _fail(message: str) -> "NoReturn":  # noqa: F821 — py3.9-compatible annotation
+def _fail(message: str) -> NoReturn:
     print(f"error: {message}", file=sys.stderr)
     sys.exit(1)
 
@@ -46,7 +44,10 @@ def _fail(message: str) -> "NoReturn":  # noqa: F821 — py3.9-compatible annota
 def _load_profile(path_str: str) -> NonprofitProfile:
     path = Path(path_str)
     if not path.exists():
-        _fail(f"profile not found: {path}")
+        _fail(
+            f"profile not found: {path} "
+            f"(copy profiles/template.yaml to get started, or run /granted:create-profile)"
+        )
     try:
         return NonprofitProfile.from_yaml_file(str(path))
     except Exception as e:
@@ -71,7 +72,7 @@ def _print_json(obj) -> None:
 def cmd_add(args) -> None:
     profile = _load_profile(args.profile)
     ledger = _load_ledger(profile)
-    grant_id = args.url.rstrip("/")
+    grant_id = normalize_grant_url(args.url)
     try:
         entry = LedgerEntry(
             grant_id=grant_id,
@@ -97,15 +98,16 @@ def cmd_add(args) -> None:
 def cmd_update(args) -> None:
     profile = _load_profile(args.profile)
     ledger = _load_ledger(profile)
+    grant_id = normalize_grant_url(args.grant_id)
     fields = {"status": GrantStatus(args.status)}
     if args.notes is not None:
         fields["notes"] = args.notes
     try:
-        ledger.update(args.grant_id, **fields)
-    except KeyError as e:
-        _fail(e.args[0])
+        ledger.update(grant_id, **fields)
+    except (KeyError, ValueError) as e:
+        _fail(str(e.args[0]) if e.args else str(e))
     ledger.save()
-    _print_json({"result": "updated", "grant_id": args.grant_id, "status": args.status})
+    _print_json({"result": "updated", "grant_id": grant_id, "status": args.status})
 
 
 def cmd_list(args) -> None:
@@ -126,16 +128,10 @@ def cmd_status(args) -> None:
     if not entries:
         print("The ledger is empty. Run grant discovery to populate it.")
         return
-    order = [
-        GrantStatus.new,
-        GrantStatus.drafting,
-        GrantStatus.drafted,
-        GrantStatus.submitted,
-        GrantStatus.rejected,
-        GrantStatus.skipped,
-    ]
-    for status in order:
-        group = ledger.entries_by_status(status)
+    # Group once, in GrantStatus declaration order — a new enum member can
+    # never be silently omitted from the summary.
+    groups = {s: ledger.entries_by_status(s) for s in GrantStatus}
+    for status, group in groups.items():
         if not group:
             continue
         print(f"## {status.value} ({len(group)})\n")
@@ -148,11 +144,7 @@ def cmd_status(args) -> None:
             if e.draft_path:
                 print(f"  draft: {e.draft_path}")
         print()
-    counts = ", ".join(
-        f"{len(ledger.entries_by_status(s))} {s.value}"
-        for s in order
-        if ledger.entries_by_status(s)
-    )
+    counts = ", ".join(f"{len(group)} {s.value}" for s, group in groups.items() if group)
     print(f"Total: {len(entries)} grant(s) ({counts})")
 
 
@@ -186,12 +178,18 @@ def _read_sections(raw: str) -> dict:
 def cmd_save_draft(args) -> None:
     profile = _load_profile(args.profile)
     ledger = _load_ledger(profile)
-    grant_id = args.grant_id
+    grant_id = normalize_grant_url(args.grant_id)
     entry = ledger.get(grant_id)
     if entry is None:
         _fail(
             f"grant {grant_id!r} is not in the ledger for {profile.name}. "
             f"Check the grant_id against the 'list' output."
+        )
+    if entry.status in (GrantStatus.submitted, GrantStatus.rejected, GrantStatus.skipped):
+        _fail(
+            f"grant {grant_id!r} has status {entry.status.value!r} — refusing to overwrite "
+            f"that record with a new draft. Run 'update --grant-id {grant_id} --status new' "
+            f"first to re-draft it."
         )
     sections = _read_sections(args.sections)
     draft = ApplicationDraft(
@@ -220,8 +218,23 @@ def cmd_save_draft(args) -> None:
 def cmd_seed(args) -> None:
     profile = _load_profile(args.profile)
     ledger = _load_ledger(profile)
-    seed_path = Path(args.seeds) if args.seeds else Path("seeds") / f"{org_slug(profile.name)}.yaml"
-    added = ledger.load_preseed(seed_path)
+    if args.seeds:
+        seed_path = Path(args.seeds)
+        if not seed_path.exists():
+            # An explicitly requested seed file that doesn't exist is an error,
+            # not a silent no-op — it's almost certainly a typo.
+            _fail(f"seed file not found: {seed_path}")
+    else:
+        seed_path = Path("seeds") / f"{org_slug(profile.name)}.yaml"
+        if not seed_path.exists():
+            # The default per-org seed file is optional; report its absence
+            # distinguishably from a real (possibly zero-add) load.
+            _print_json({"result": "no_seed_file", "added": 0, "seed_file": str(seed_path)})
+            return
+    try:
+        added = ledger.load_preseed(seed_path)
+    except LedgerError as e:
+        _fail(str(e))
     if added:
         ledger.save()
     _print_json({"result": "seeded", "added": added, "seed_file": str(seed_path)})

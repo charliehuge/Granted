@@ -89,6 +89,14 @@ def test_no_deadline_or_amount_lines_when_unset(tmp_path):
     assert "**Amount Requested:**" not in content
 
 
+def test_explicit_zero_amount_renders_amount_line(tmp_path):
+    # An explicit $0 ask (fee waiver / in-kind application) is not "unset".
+    content = _write_and_read(
+        _draft(amount_requested=0, sections={"Summary": "Text."}), tmp_path
+    )
+    assert "**Amount Requested:** $0" in content
+
+
 # ---------------------------------------------------------------------------
 # write_draft_markdown — filename scheme and filesystem behavior
 # ---------------------------------------------------------------------------

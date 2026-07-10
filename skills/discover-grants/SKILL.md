@@ -25,7 +25,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py seed --profile <profile>
 python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py list --profile <profile>
 ```
 
-- `seed` imports `seeds/<OrgSlug>.yaml` if present; it is harmless if the file is missing.
+- `seed` imports `seeds/<OrgSlug>.yaml` if present; a missing default seed file is harmless (it reports `no_seed_file`).
 - `list` prints a JSON array of every known grant. Never re-add any URL that appears in this list, whatever its status.
 
 ## 3. Run a systematic web search sweep
@@ -46,7 +46,7 @@ WebFetch each promising result to get the full grant details, eligibility requir
 
 ## 5. Score fit
 
-Score each verified grant 1–10 per the rubric in [`../_shared/fit-scoring.md`](../_shared/fit-scoring.md). Grants scoring 1–5 are not added.
+Score each verified grant 1–10 per the rubric in [`../_shared/fit-scoring.md`](../_shared/fit-scoring.md) — it defines the score bands and the add threshold.
 
 ## 6. Record qualifying grants
 
@@ -61,7 +61,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py add --profile <profile> \
 ```
 
 - Quote string arguments for the shell (titles, funders, and notes contain spaces).
-- The notes must capture: why the grant fits (or the main uncertainty), eligibility questions to investigate before drafting, and a suggested ask amount if the range is wide.
+- Capture the notes fields per the rubric's "What to capture in notes" checklist in [`../_shared/fit-scoring.md`](../_shared/fit-scoring.md).
 - The CLI prints `{"result": "added"|"already_exists", "grant_id": ...}` and dedups by URL automatically, so a duplicate add is safe — but do not knowingly re-add URLs from step 2.
 
 ## 7. Summarize

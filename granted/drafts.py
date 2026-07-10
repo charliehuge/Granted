@@ -45,7 +45,9 @@ def write_draft_markdown(draft: ApplicationDraft, output_dir: Path) -> str:
     ]
     if draft.deadline:
         lines.append(f"**Deadline:** {draft.deadline}")
-    if draft.amount_requested:
+    if draft.amount_requested is not None:
+        # `is not None`, not truthiness: an explicit $0 ask (fee waiver,
+        # in-kind application) must still render the line.
         lines.append(f"**Amount Requested:** ${draft.amount_requested:,.0f}")
     lines += [
         f"**Applicant:** {draft.nonprofit_name}",

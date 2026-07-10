@@ -27,7 +27,7 @@ Granted runs inside Claude Code. Claude does the thinking — searching the web,
 ### Requirements
 
 - [Claude Code](https://claude.com/claude-code) — a subscription/session is all you need
-- Python 3.10+ (used by the plugin's bundled helper CLI)
+- Python 3.10+ with `pydantic` and `pyyaml` (used by the plugin's bundled helper CLI): `pip install pydantic pyyaml`, or `pip install -r requirements.txt` from the checkout
 
 ### Install
 
@@ -187,10 +187,12 @@ No org-specific data is committed to this repo, and there are no keys or account
 Want to hack on the plugin itself? The helper CLI is a small Python package:
 
 ```bash
-pip install -e ".[dev]"      # or: pip install -r requirements.txt
+pip install -e ".[dev]"      # dev setup: the package plus pytest and ruff
 pytest                       # run the tests
 ruff check                   # lint
 claude plugin validate .     # validate the plugin manifest and skills
 ```
+
+(`requirements.txt` is the minimal runtime + pytest set, for users who just want to run the plugin — dev work needs the editable `".[dev]"` install above.)
 
 See [CLAUDE.md](CLAUDE.md) for the codebase guide and [CONTEXT.md](CONTEXT.md) for domain context.

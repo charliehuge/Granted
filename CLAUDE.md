@@ -50,7 +50,8 @@ tests/                  pytest suite
 ## Development
 
 ```bash
-pip install -e ".[dev]"      # or: pip install -r requirements.txt
+pip install -e ".[dev]"      # dev setup: the package plus pytest and ruff
+                             # (requirements.txt is the minimal runtime + pytest set, no ruff)
 pytest                       # run tests
 ruff check                   # lint (config in pyproject.toml)
 claude plugin validate .     # validate manifest + skills (must pass)

@@ -2,7 +2,7 @@
 name: draft-application
 description: Drafts a complete, tailored grant application for every 'new' grant in the org's ledger and saves each one as a Markdown draft. Use when the user says "draft grant applications", "write my proposals", "draft the new grants", or otherwise asks to write or draft applications for discovered grants.
 argument-hint: "[profile.yaml]"
-allowed-tools: WebFetch, Read, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py *)
+allowed-tools: WebFetch, Read, Write, Bash(python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py *)
 ---
 
 # Draft Grant Applications
@@ -50,10 +50,7 @@ Follow the principles and section guidance in [`../_shared/writing-principles.md
 
 ### d. Save the draft
 
-Build a JSON object mapping section names to drafted text:
-
-- STRUCTURED: keys are the funder's exact question wording.
-- NARRATIVE: keys are section names (Executive Summary, Statement of Need, ...).
+Build a JSON object mapping section names to drafted text — keys follow the format rules in [`../_shared/writing-principles.md`](../_shared/writing-principles.md) (the funder's exact question wording for STRUCTURED, section names for NARRATIVE).
 
 Write the JSON to a temp file and pass it with the `@` prefix (or pipe it to stdin using `--sections -`):
 

@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from granted.ledger import Ledger, LedgerError, org_slug
+from granted.ledger import Ledger, LedgerError, normalize_grant_url, org_slug
 from granted.models import GrantStatus, LedgerEntry
 
 
 def _entry(url: str, **kwargs) -> LedgerEntry:
     """Build an entry the way granted/cli.py cmd_add does: the caller
-    normalizes the URL (rstrip trailing slash) and uses it as grant_id."""
-    grant_id = url.rstrip("/")
+    normalizes the URL via normalize_grant_url and uses it as grant_id."""
+    grant_id = normalize_grant_url(url)
     return LedgerEntry(grant_id=grant_id, url=grant_id, **kwargs)
 
 
@@ -50,6 +50,36 @@ def test_update_unknown_grant_id_raises_keyerror(tmp_path):
     ledger = Ledger(tmp_path / "ledger.json")
     with pytest.raises(KeyError):
         ledger.update("https://example.org/not-there", status=GrantStatus.drafted)
+
+
+def test_update_invalid_fit_score_raises_and_ledger_stays_loadable(tmp_path):
+    path = tmp_path / "ledger.json"
+    ledger = Ledger(path)
+    entry = _entry("https://a.org/1", fit_score=7)
+    ledger.add(entry)
+    ledger.save()
+
+    with pytest.raises(ValueError) as excinfo:
+        ledger.update(entry.grant_id, fit_score=99)
+    assert "fit_score" in str(excinfo.value)
+
+    # The bad value must not have stuck — even after a save, the ledger
+    # file loads cleanly (this used to persist 99 and poison the next load).
+    ledger.save()
+    reloaded = Ledger(path)
+    assert reloaded.get(entry.grant_id).fit_score == 7
+
+
+def test_lookup_with_normalized_trailing_slash_url_finds_entry(tmp_path):
+    """update/save-draft-style lookup: the CLI normalizes --grant-id, so a
+    pasted URL with a trailing slash resolves to the stored entry."""
+    ledger = Ledger(tmp_path / "ledger.json")
+    ledger.add(_entry("https://a.org/grants/arts"))
+
+    grant_id = normalize_grant_url("https://a.org/grants/arts/")
+    assert ledger.get(grant_id) is not None
+    ledger.update(grant_id, status=GrantStatus.skipped)
+    assert ledger.get(grant_id).status is GrantStatus.skipped
 
 
 def test_update_sets_fields_and_stamps_nothing(tmp_path):
@@ -183,6 +213,57 @@ def test_load_preseed_second_call_is_idempotent(tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# load_preseed — malformed seed files
+# ---------------------------------------------------------------------------
+
+def test_load_preseed_null_grants_key_adds_nothing(tmp_path):
+    seed_path = tmp_path / "seeds.yaml"
+    seed_path.write_text("grants:\n", encoding="utf-8")
+    ledger = Ledger(tmp_path / "ledger.json")
+    assert ledger.load_preseed(seed_path) == 0
+    assert ledger.all_entries() == []
+
+
+def test_load_preseed_top_level_list_raises_ledger_error(tmp_path):
+    seed_path = tmp_path / "seeds.yaml"
+    seed_path.write_text('- url: "https://a.org/1"\n', encoding="utf-8")
+    ledger = Ledger(tmp_path / "ledger.json")
+    with pytest.raises(LedgerError) as excinfo:
+        ledger.load_preseed(seed_path)
+    assert str(seed_path) in str(excinfo.value)
+
+
+def test_load_preseed_grants_not_a_list_raises_ledger_error(tmp_path):
+    seed_path = tmp_path / "seeds.yaml"
+    seed_path.write_text("grants: not-a-list\n", encoding="utf-8")
+    ledger = Ledger(tmp_path / "ledger.json")
+    with pytest.raises(LedgerError) as excinfo:
+        ledger.load_preseed(seed_path)
+    assert str(seed_path) in str(excinfo.value)
+
+
+def test_load_preseed_invalid_nested_field_raises_ledger_error(tmp_path):
+    seed_path = tmp_path / "seeds.yaml"
+    seed_path.write_text(
+        'grants:\n  - url: "https://a.org/1"\n    notes: {oops: 1}\n', encoding="utf-8"
+    )
+    ledger = Ledger(tmp_path / "ledger.json")
+    with pytest.raises(LedgerError) as excinfo:
+        ledger.load_preseed(seed_path)
+    assert str(seed_path) in str(excinfo.value)
+    assert "https://a.org/1" in str(excinfo.value)
+
+
+def test_load_preseed_invalid_yaml_raises_ledger_error(tmp_path):
+    seed_path = tmp_path / "seeds.yaml"
+    seed_path.write_text("grants: [unclosed\n", encoding="utf-8")
+    ledger = Ledger(tmp_path / "ledger.json")
+    with pytest.raises(LedgerError) as excinfo:
+        ledger.load_preseed(seed_path)
+    assert str(seed_path) in str(excinfo.value)
+
+
+# ---------------------------------------------------------------------------
 # Corrupt ledger files
 # ---------------------------------------------------------------------------
 
@@ -270,6 +351,15 @@ def test_org_slug_replaces_spaces_and_punctuation():
 
 def test_org_slug_strips_edges():
     assert org_slug("  Org Name!  ") == "Org_Name"
+
+
+def test_org_slug_non_latin_names_get_distinct_stable_fallbacks():
+    slug_a = org_slug("紅十字會")
+    slug_b = org_slug("赤十字社")
+    assert slug_a and slug_b            # never empty
+    assert slug_a != slug_b             # different names never collide
+    assert slug_a == org_slug("紅十字會")  # deterministic across calls
+    assert slug_a.startswith("org_")
 
 
 def test_for_profile_uses_slug_in_filename(tmp_path):

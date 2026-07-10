@@ -6,8 +6,8 @@ Score each grant on how well it matches this specific org — its mission, geogr
 |-------|---------|
 | 9–10 | Strong match: mission, geography, eligibility, and award range all align |
 | 7–8 | Good match: most criteria align, minor gaps |
-| 5–6 | Possible match: worth a closer look but has gaps |
-| 1–4 | Poor match: do not add to ledger |
+| 6 | Possible match: worth pursuing despite gaps — the minimum score that goes in the ledger |
+| 1–5 | Below threshold: do not add to ledger |
 
 Add any grant scoring **6 or above** to the ledger.
 
