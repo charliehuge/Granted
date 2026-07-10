@@ -1,52 +1,69 @@
 # Granted — Codebase Guide
 
-AI-powered grant search and application agent for nonprofits.
+AI-powered grant discovery and application drafting for nonprofits, packaged as a **Claude Code plugin**. Claude Code is the runtime; the repo ships skills (the expertise) plus a small deterministic helper CLI (the bookkeeping).
 
 ## Architecture
 
 ```
-main.py                 CLI entry point (typer)
-granted/
-  models.py             Pydantic data models
-  config.py             Environment configuration
-  grantwatch.py         GrantWatch REST API client
-  agent.py              Claude agent with tool use (core logic)
+.claude-plugin/
+  plugin.json           Plugin manifest (name "granted", version, GPL-3.0)
+skills/
+  create-profile/       /granted:create-profile — interview → validated profile YAML
+  discover-grants/      /granted:discover-grants — WebSearch sweep → fit-scored ledger entries
+  draft-application/    /granted:draft-application — draft every `new` grant → outputs/
+  grant-status/         /granted:grant-status — grouped ledger summary
+  _shared/
+    fit-scoring.md      1–10 fit rubric (add to ledger at 6+)
+    writing-principles.md  Drafting guidance for structured + narrative formats
+granted/                Helper CLI package (argparse; deps: pydantic>=2, pyyaml)
+  models.py             Pydantic models: NonprofitProfile, LedgerEntry, GrantStatus, ApplicationDraft
+  ledger.py             Ledger load/save/add/update; LedgerError; org_slug()
+  cli.py                CLI entry point: add, update, list, status, save-draft, seed
+  drafts.py             Deterministic Markdown draft writer for outputs/
 profiles/
-  template.yaml         Profile template for new nonprofits to fill out
-  example.yaml          Complete filled-out example
-outputs/                Generated application draft Markdown files
+  template.yaml         Profile template for new nonprofits (documents every valid field)
+  example.yaml          Complete filled-out example (fictional org)
+seeds/
+  example.yaml          Pre-seed file format reference
+outputs/                Generated application draft Markdown files (gitignored)
+tests/                  pytest suite
 ```
 
 ## Key Design Decisions
 
-**Nonprofit profile as YAML** — structured but human-editable. Validated via Pydantic on load. One file per nonprofit enables easy multi-org sharing.
+**Claude Code is the runtime** — there is no agent loop, no API client, and no API keys in this repo. Skills use Claude Code's native WebSearch, WebFetch, Read, and Write tools; a user needs only a Claude Code session. The grant-writing expertise lives entirely in `skills/*/SKILL.md` and `skills/_shared/`.
 
-**Prompt caching** — The nonprofit profile YAML is sent in the system prompt with `cache_control: {type: "ephemeral"}`. Since it's stable content that's sent on every API call in the agent loop, caching reduces input token cost significantly.
+**Deterministic CLI is the only ledger writer** — Claude reasons (searching, scoring, drafting) but never hand-edits the ledger JSON. Skills invoke `python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py <subcommand> ...` for every state mutation, so the ledger and draft files always have a consistent shape. `update` and `save-draft` exit non-zero on unknown grant IDs so a skill can't silently mutate the wrong entry.
 
-**Adaptive thinking** — The agent uses `thinking: {type: "adaptive"}` so Claude reasons carefully about grant fit and application quality without requiring a fixed budget.
+**Per-grant drafting** — `draft-application` fully drafts and saves one grant before starting the next, and `save-draft` atomically writes the Markdown and flips the entry `new` → `drafted` in one command. Grants are never pre-marked `drafting`, so an interrupted run can't strand entries; the next run picks up remaining `new` grants cleanly.
 
-**Streaming** — Each agent iteration streams text output so the user sees progress in real-time. `stream.get_final_message()` is used to collect the full response and check `stop_reason`.
+**Data lives in the user's CWD** — all data paths (`profiles/`, `ledger/`, `seeds/`, `outputs/`) resolve against the current working directory, not the plugin root. A nonprofit keeps its data in its own folder/repo while the plugin lives elsewhere; one plugin checkout serves any number of orgs.
 
-**Agent tools:**
-- `search_grants` — calls GrantWatch API, returns list of matching grants
-- `get_grant_details` — fetches full details for a specific grant ID
-- `save_application_draft` — serializes drafted sections to disk as Markdown
+**Nonprofit profile as YAML** — structured but human-editable, validated via Pydantic on load. One file per nonprofit enables easy multi-org sharing.
 
-## Running Locally
+**Validation hardening:**
+- `NonprofitProfile` uses `extra="forbid"` — misspelled profile keys fail loudly instead of being silently dropped (the `create-profile` skill validates immediately after writing).
+- `LedgerEntry.fit_score` is bounded 1–10 (`ge=1, le=10`).
+- A corrupt or malformed ledger file raises `LedgerError` with a fix-or-delete message rather than being clobbered.
+- `Ledger.update()` raises `KeyError` on unknown grant IDs; the CLI converts that to a non-zero exit.
+
+## Development
 
 ```bash
-cp .env.example .env          # add your API keys
-pip install -r requirements.txt
-python main.py draft profiles/example.yaml
+pip install -e ".[dev]"      # dev setup: the package plus pytest and ruff
+                             # (requirements.txt is the minimal runtime + pytest set, no ruff)
+pytest                       # run tests
+ruff check                   # lint (config in pyproject.toml)
+claude plugin validate .     # validate manifest + skills (must pass)
+claude --plugin-dir .        # local dev: load the plugin from this checkout
 ```
+
+For manual testing, run `claude --plugin-dir .` from a scratch directory so test profiles/ledgers don't land in the repo (they're gitignored regardless).
 
 ## Extending
 
-- **New nonprofit:** copy `profiles/template.yaml`, fill it out, run
-- **New application sections:** update `SYSTEM_PROMPT` in `agent.py` and the `save_application_draft` tool description
-- **Different grant database:** replace `grantwatch.py` with a new client implementing `search_grants()` and `get_grant_details()`, returning `GrantResult` objects
-- **Batch mode:** loop over multiple profile files in `main.py`
-
-## GrantWatch API Notes
-
-The `grantwatch.py` client uses endpoint paths based on standard REST conventions. Verify the exact paths and auth scheme against your GrantWatch subscription documentation before first use. The `_parse_grant()` method handles common field name variations across API response formats.
+- **New skill:** add `skills/<name>/SKILL.md` with YAML frontmatter (`name`, `description`, optional `argument-hint`, `allowed-tools`). Scope `allowed-tools` tightly — e.g. `Bash(python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py *)` for CLI access. Shared guidance goes in `skills/_shared/`. Re-run `claude plugin validate .`.
+- **New CLI subcommand:** add a `cmd_<name>` handler and a subparser in `granted/cli.py` (`build_parser()`), keeping it deterministic — validation and clear non-zero exits on bad input. Add tests.
+- **New profile fields:** add them to `NonprofitProfile` in `granted/models.py` **and** document them in `profiles/template.yaml` — `extra="forbid"` means the model and template must stay in sync, and the `create-profile` skill reads the template to learn the field set.
+- **New application sections or writing guidance:** edit `skills/_shared/writing-principles.md`.
+- **Fit-scoring changes:** edit `skills/_shared/fit-scoring.md` (the discover-grants skill links to it).

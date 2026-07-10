@@ -1,140 +1,114 @@
 # Granted
 
-An AI agent that finds grant opportunities for your nonprofit and drafts the applications.
+An AI agent that finds grant opportunities for your nonprofit and drafts the applications — delivered as a **Claude Code plugin**.
 
-**Powered by:** Claude (Anthropic) + Tavily web search
+No API keys. No config files. No servers. If you have [Claude Code](https://claude.com/claude-code), you have everything you need.
 
 ---
 
 ## How it works
 
-1. **Fill out your profile once** — `profiles/my_org.yaml` describes your nonprofit: mission, programs, geography, impact data, and a library of your best past grant answers.
+Granted runs inside Claude Code. Claude does the thinking — searching the web, judging fit, writing prose — guided by four skills that encode grant-writing expertise. A small bundled helper CLI does the bookkeeping, so every grant you find and draft is tracked in a tidy per-org ledger.
 
-2. **Run discovery** — the agent searches the web systematically using dozens of targeted queries, fetches grant pages for full details, evaluates fit against your profile, and saves matches to a local grant ledger.
+1. **Fill out your profile once** — `profiles/my_org.yaml` describes your nonprofit: mission, programs, geography, impact data, and a library of your best past grant answers. The `/granted:create-profile` skill will interview you and write it for you.
 
-3. **Review the ledger** — check what was found, mark anything you want to skip.
+2. **Run discovery** — Claude sweeps the web with 12–15 targeted searches, fetches each promising grant page to verify eligibility and deadlines, scores fit on a 1–10 rubric, and records everything scoring 6+ in your grant ledger.
 
-4. **Run drafting** — for each new grant, the agent fetches the page, detects whether it wants a structured Q&A or a narrative proposal, and drafts a complete tailored application.
+3. **Review the ledger** — check what was found, skip anything you don't want.
 
-5. **Copy and submit** — drafts are saved as Markdown files, ready to paste into Google Docs, Word, a grant portal, or a PDF.
+4. **Run drafting** — for each new grant, Claude fetches the page, detects whether it wants a structured Q&A or a narrative proposal, and drafts a complete tailored application.
+
+5. **Review and submit** — drafts are saved as Markdown files, ready to paste into Google Docs, Word, a grant portal, or a PDF. **Every draft needs human review before submission** — verify eligibility, numbers, and word limits against the funder's actual application.
 
 ---
 
-## Setup
+## Quick start
 
 ### Requirements
 
-- Python 3.11+
-- An [Anthropic API key](https://console.anthropic.com) (Claude)
-- A [Tavily API key](https://app.tavily.com) (web search — free tier available)
-
-New to Tavily? See [docs/tavily-setup.md](docs/tavily-setup.md) for a plain-English intro and step-by-step setup.
+- [Claude Code](https://claude.com/claude-code) — a subscription/session is all you need
+- Python 3.10+ with `pydantic` and `pyyaml` (used by the plugin's bundled helper CLI): `pip install pydantic pyyaml`, or `pip install -r requirements.txt` from the checkout
 
 ### Install
 
 ```bash
 git clone <this-repo>
-cd Granted
-pip install -r requirements.txt
 ```
 
-### Configure
+Then start Claude Code **from the folder where you want your nonprofit's data to live** (this can be the checkout itself, or a separate folder/repo per org — see below):
 
 ```bash
-cp .env.example .env
+claude --plugin-dir /path/to/Granted
 ```
 
-Edit `.env` and add your API keys:
-
-```
-ANTHROPIC_API_KEY=your_key_here
-TAVILY_API_KEY=tvly-your_key_here
-```
+That's it. A marketplace listing is planned; for now, loading from a local checkout is the way.
 
 ### Create your nonprofit profile
 
-```bash
-cp profiles/template.yaml profiles/my_org.yaml
+Inside Claude Code, run:
+
+```
+/granted:create-profile
 ```
 
-Open `profiles/my_org.yaml` and fill it out. The more detail you provide, the better the grant matches and drafts will be. See `profiles/example.yaml` for a complete reference.
+Claude interviews you about your org and writes a validated `profiles/my_org.yaml`. Prefer editing YAML directly? Copy `profiles/template.yaml` instead — it documents every field, and `profiles/example.yaml` is a complete reference. The more detail you provide, the better the grant matches and drafts will be.
 
-> **Privacy note:** Real org profiles are gitignored by default. Only `template.yaml` and the fictional `example.yaml` are committed. Your org's data stays on your machine.
+> **Privacy note:** Real org profiles, seed files, ledgers, and drafts are gitignored in this repo by default. Only `template.yaml` and the fictional `example.yaml` are committed. Your org's data stays on your machine.
+
+### Find, review, draft
+
+```
+/granted:discover-grants       # sweep the web, record matches in the ledger
+/granted:grant-status          # review what was found
+/granted:draft-application     # draft every new grant into outputs/
+```
+
+You don't have to memorize the slash commands — just asking in plain language ("find grants for my nonprofit", "draft the new grants") triggers the right skill automatically.
 
 ---
 
-## Usage
+## The four skills
 
-### 1. Discover grants
+### `/granted:create-profile`
 
-```bash
-python main.py discover profiles/my_org.yaml
-```
+Conversational onboarding. Claude asks about your org in small, natural groups — identity, mission, programs, geography, financials, impact data, past grant answers — then writes a validated `profiles/<org>.yaml`. Skip anything you don't know; only name, mission, and headquarters are required.
 
-The agent searches the web for matching grants and saves them to the ledger (`ledger/my_org.json`). This typically runs 12–15 searches and takes 2–5 minutes.
+### `/granted:discover-grants [profile.yaml]`
 
-**Optional: pre-seed known grants**
+Systematic grant discovery. Claude loads your profile and any pre-seeded grants, then runs ~12–15 distinct web searches covering your program areas, geography, populations served, grant types, and likely funders. Each promising result is fetched and verified — search snippets alone are never trusted — then scored 1–10 for fit. Grants scoring 6+ are recorded in your ledger with notes on why they fit, open eligibility questions, and a suggested ask.
 
-If you already know of specific grants you want to apply to, add them to a seed file before running discovery:
+**Optional: pre-seed known grants.** If you already know of grants you want to apply to, copy `seeds/example.yaml` to `seeds/<OrgSlug>.yaml` and list them there. Discovery imports your seed file first, then sweeps the web for more.
 
-```bash
-cp seeds/example.yaml seeds/my_org.yaml
-# Edit seeds/my_org.yaml with your known grants
-python main.py discover profiles/my_org.yaml
-```
+### `/granted:draft-application [profile.yaml]`
 
-The agent will load your seed file first, then sweep the web for additional matches.
+Drafts every grant with status `new` in your ledger, strictly one at a time. For each grant, Claude fetches the grant page, detects the format — **structured** (specific questions and word limits, answered directly) or **narrative** (a letter of inquiry or open proposal) — writes a complete tailored draft grounded in your profile and `previous_answers`, saves it to `outputs/`, and marks the grant `drafted`. If a run is interrupted, undrafted grants simply stay `new` and the next run picks them up cleanly.
 
-### 2. Check the ledger
+### `/granted:grant-status [profile.yaml]`
 
-```bash
-python main.py status profiles/my_org.yaml
-```
-
-Shows all discovered grants and their status. Use this to review before drafting — you can manually edit the ledger JSON to mark any grants as `skipped` or `rejected`.
-
-### 3. Draft applications
-
-```bash
-python main.py draft profiles/my_org.yaml
-```
-
-For each `new` grant in the ledger, the agent:
-- Fetches the grant page to get full details and any specific questions
-- Detects the format (structured Q&A or narrative proposal)
-- Drafts a complete, tailored application
-- Saves it as a Markdown file in `outputs/`
-
-Drafts are marked as `drafted` in the ledger so they won't be re-drafted on future runs.
-
-### 4. Review and submit
-
-Open the Markdown files in `outputs/`. Each draft includes:
-- All application sections (or answers to specific questions)
-- Agent notes flagging anything that needs your attention
-
-Copy the content into your submission portal, Google Doc, or Word file. Personalize before submitting — the agent produces a strong first draft; your team adds the finishing touches.
+A read-only summary of your ledger, grouped by status — titles, funders, fit scores, deadlines, and draft paths. It also shows how to exclude a grant from future runs (mark it `skipped`, or `rejected` if it turned out not to be a fit).
 
 ---
 
 ## Grant ledger statuses
 
+Each org's ledger lives at `ledger/<OrgSlug>.json` and persists between runs, so grants are never rediscovered or re-drafted.
+
 | Status | Meaning |
 |---|---|
 | `new` | Discovered, not yet drafted |
-| `drafting` | Agent is currently working on it |
+| `drafting` | Exists in the schema but is no longer pre-marked — drafting flips grants straight from `new` to `drafted`, one at a time |
 | `drafted` | Draft saved in `outputs/` — ready for your review |
 | `submitted` | You've submitted the application |
 | `rejected` | Not a fit or deadline passed — skipped on future runs |
 | `skipped` | Manually excluded |
 
-You can edit the ledger JSON directly to change any status.
+Statuses are changed through the plugin's helper CLI rather than by hand-editing the JSON — just ask Claude ("mark the Acme grant as submitted") and it runs the update for you.
 
 ---
 
 ## Profile structure
 
-Your `profiles/my_org.yaml` is the agent's source of truth. Key sections:
+Your `profiles/my_org.yaml` is Claude's source of truth. Key sections:
 
 | Section | Purpose |
 |---|---|
@@ -144,7 +118,7 @@ Your `profiles/my_org.yaml` is the agent's source of truth. Key sections:
 | `key_statistics`, `people_served_annually` | Impact data used throughout applications |
 | `previous_answers` | **Your content library** — reusable Q&A from past applications |
 
-The `previous_answers` section is the most powerful part. Every time you complete a grant application, add your best answers here with tags. The agent draws from them when drafting, so your library improves over time.
+The `previous_answers` section is the most powerful part. Every time you complete a grant application, add your best answers here with tags. Claude draws from them when drafting, so your library improves over time.
 
 Common tags: `mission`, `need`, `outcomes`, `evaluation`, `sustainability`, `budget`, `staff`, `equity`, `BIPOC`, `youth`, `community`
 
@@ -179,39 +153,46 @@ Drafts are saved to `outputs/` as `YYYYMMDD_HHMMSS_<Grant Title>.md`:
 [Internal notes — do not include in submission]
 ```
 
+The Agent Notes flag anything that needs your attention: sections to review, eligibility uncertainties, assumptions made. Copy the content into your submission portal, Google Doc, or Word file. Personalize before submitting — Claude produces a strong first draft; your team adds the finishing touches.
+
 ---
 
 ## Using with multiple organizations
 
-Run once per org profile:
+All data — profiles, seeds, ledger, outputs — lives in the folder where you run Claude Code, not in the plugin. So each nonprofit can keep its data in its own folder (or its own private repo):
 
 ```bash
-python main.py discover profiles/connect_beyond.yaml
-python main.py discover profiles/asheville_skate_foundation.yaml
+cd ~/orgs/connect_beyond && claude --plugin-dir /path/to/Granted
+cd ~/orgs/asheville_skate && claude --plugin-dir /path/to/Granted
 ```
 
-Each org gets its own ledger (`ledger/connect_beyond.json`, etc.) and its own seed file (`seeds/connect_beyond.yaml`). Outputs go to the same `outputs/` folder, namespaced by timestamp and grant title.
-
----
-
-## Cost
-
-| Service | Cost |
-|---|---|
-| Tavily (discovery) | Free tier: 1,000 searches/month. One discover run ≈ 30 searches. |
-| Anthropic / Claude (drafting) | ~$2–10 per full discover + draft run using Claude Opus |
-
-The nonprofit profile is prompt-cached, which significantly reduces Claude API costs on repeated runs.
+Each org gets its own profile (`profiles/`), ledger (`ledger/<OrgSlug>.json`), and seed file (`seeds/<OrgSlug>.yaml`). Outputs go to that folder's `outputs/`, namespaced by timestamp and grant title. You can also keep multiple profiles in one folder — the skills accept a profile path as an argument and will ask which org you mean if several exist.
 
 ---
 
 ## Sharing with other nonprofits
 
-This tool is free and open source. To use it for a new org:
+This tool is free and open source (GPL-3.0). To use it for a new org:
 
-1. Fork or clone this repository
-2. Create `profiles/my_org.yaml` for the new organization
-3. Add API keys to `.env`
-4. Run `python main.py discover profiles/my_org.yaml`
+1. Clone this repository (once, anywhere)
+2. Start Claude Code in the new org's data folder with `claude --plugin-dir /path/to/Granted`
+3. Run `/granted:create-profile`, then `/granted:discover-grants`
 
-No org-specific data is committed to the repo. Each nonprofit maintains their own profile, seed file, and ledger locally.
+No org-specific data is committed to this repo, and there are no keys or accounts to set up beyond Claude Code itself. Each nonprofit maintains its own profile, seed file, ledger, and drafts locally.
+
+---
+
+## Development
+
+Want to hack on the plugin itself? The helper CLI is a small Python package:
+
+```bash
+pip install -e ".[dev]"      # dev setup: the package plus pytest and ruff
+pytest                       # run the tests
+ruff check                   # lint
+claude plugin validate .     # validate the plugin manifest and skills
+```
+
+(`requirements.txt` is the minimal runtime + pytest set, for users who just want to run the plugin — dev work needs the editable `".[dev]"` install above.)
+
+See [CLAUDE.md](CLAUDE.md) for the codebase guide and [CONTEXT.md](CONTEXT.md) for domain context.

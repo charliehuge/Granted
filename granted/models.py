@@ -1,25 +1,38 @@
 from __future__ import annotations
+
+import logging
 from enum import Enum
-from typing import Optional, Union
-from pydantic import BaseModel, Field, PrivateAttr, field_validator
+
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator
+
+logger = logging.getLogger(__name__)
 
 
-def _parse_currency(v) -> Optional[float]:
-    """Accept '$1,234.56', '1234.56', or None."""
+def _parse_currency(v) -> float | None:
+    """Accept '$1,234.56', '1234.56', or None.
+
+    Unparseable values ("TBD", "50k", "unknown") are treated as unknown and
+    return None rather than failing the whole profile load.
+    """
     if v is None:
         return None
     if isinstance(v, (int, float)):
         return float(v)
     if isinstance(v, str):
-        return float(v.replace("$", "").replace(",", "").strip())
-    raise ValueError(f"Cannot parse as a dollar amount: {v!r}")
+        try:
+            return float(v.replace("$", "").replace(",", "").strip())
+        except ValueError:
+            logger.warning("Could not parse %r as a dollar amount; treating as unknown", v)
+            return None
+    logger.warning("Could not parse %r as a dollar amount; treating as unknown", v)
+    return None
 
 
 class Program(BaseModel):
     name: str
     description: str
-    budget: Optional[float] = None
-    target_population: Optional[str] = None
+    budget: float | None = None
+    target_population: str | None = None
     outcomes: list[str] = Field(default_factory=list)
 
     @field_validator("budget", mode="before")
@@ -38,12 +51,16 @@ class PreviousAnswer(BaseModel):
 
 
 class NonprofitProfile(BaseModel):
-    """Complete profile of a nonprofit organization used for grant matching and application drafting."""
+    """Complete profile of a nonprofit organization used for grant matching and drafting."""
+
+    # Reject unknown keys so profile typos (e.g. "websit:") fail loudly instead
+    # of being silently dropped.
+    model_config = ConfigDict(extra="forbid")
 
     _source_yaml: str = PrivateAttr(default="")
 
     @classmethod
-    def from_yaml_file(cls, path: str) -> "NonprofitProfile":
+    def from_yaml_file(cls, path: str) -> NonprofitProfile:
         import yaml
         with open(path, encoding="utf-8") as f:
             raw = f.read()
@@ -60,11 +77,11 @@ class NonprofitProfile(BaseModel):
 
     # Basic info
     name: str
-    ein: Optional[str] = None
-    website: Optional[str] = None
+    ein: str | None = None
+    website: str | None = None
     mission: str
-    vision: Optional[str] = None
-    founded_year: Optional[int] = None
+    vision: str | None = None
+    founded_year: int | None = None
 
     # Classification
     org_type: str = "501c3"
@@ -76,8 +93,8 @@ class NonprofitProfile(BaseModel):
     service_areas: list[str] = Field(default_factory=list)
 
     # Financial
-    annual_budget: Optional[float] = None
-    current_fiscal_year: Optional[int] = None
+    annual_budget: float | None = None
+    current_fiscal_year: int | None = None
 
     @field_validator("annual_budget", mode="before")
     @classmethod
@@ -88,16 +105,16 @@ class NonprofitProfile(BaseModel):
     programs: list[Program] = Field(default_factory=list)
 
     # Staff
-    executive_director: Optional[str] = None
-    staff_count: Optional[int] = None
-    volunteer_count: Optional[int] = None
+    executive_director: str | None = None
+    staff_count: int | None = None
+    volunteer_count: int | None = None
 
     # Impact
-    people_served_annually: Optional[int] = None
+    people_served_annually: int | None = None
     key_statistics: list[str] = Field(default_factory=list)
 
     # History and context
-    history: Optional[str] = None
+    history: str | None = None
     partnerships: list[str] = Field(default_factory=list)
     awards_recognition: list[str] = Field(default_factory=list)
 
@@ -107,7 +124,7 @@ class NonprofitProfile(BaseModel):
 
 class GrantStatus(str, Enum):
     new = "new"           # discovered, not yet drafted
-    drafting = "drafting" # agent is currently working on it
+    drafting = "drafting" # legacy — kept so existing ledgers load; never set by the current flow
     drafted = "drafted"   # draft saved, awaiting human review
     submitted = "submitted"  # human has submitted the application
     rejected = "rejected" # not a fit, or deadline passed — skip on future runs
@@ -116,21 +133,26 @@ class GrantStatus(str, Enum):
 
 class LedgerEntry(BaseModel):
     """A grant opportunity tracked in the org's grant ledger."""
+
+    # Re-validate on field assignment so Ledger.update can't write values that
+    # would fail validation on the next load.
+    model_config = ConfigDict(validate_assignment=True)
+
     grant_id: str                          # normalized URL used as stable ID
     url: str
-    title: Optional[str] = None
-    funder: Optional[str] = None
-    deadline: Optional[str] = None
-    amount_min: Optional[float] = None
-    amount_max: Optional[float] = None
-    description: Optional[str] = None
+    title: str | None = None
+    funder: str | None = None
+    deadline: str | None = None
+    amount_min: float | None = None
+    amount_max: float | None = None
+    description: str | None = None
     focus_areas: list[str] = Field(default_factory=list)
     status: GrantStatus = GrantStatus.new
-    fit_score: Optional[int] = None        # 1–10, agent-assigned
-    draft_path: Optional[str] = None      # path to saved Markdown draft
-    notes: Optional[str] = None
-    discovered_at: Optional[str] = None
-    drafted_at: Optional[str] = None
+    fit_score: int | None = Field(default=None, ge=1, le=10)  # agent-assigned
+    draft_path: str | None = None      # path to saved Markdown draft
+    notes: str | None = None
+    discovered_at: str | None = None
+    drafted_at: str | None = None
 
 
 class ApplicationDraft(BaseModel):
@@ -138,8 +160,8 @@ class ApplicationDraft(BaseModel):
     grant_id: str
     grant_title: str
     funder: str
-    nonprofit_name: str = ""   # injected by tool handler, not passed by agent
-    deadline: Optional[str] = None
-    amount_requested: Optional[float] = None
+    nonprofit_name: str
+    deadline: str | None = None
+    amount_requested: float | None = None
     sections: dict[str, str] = Field(default_factory=dict)
-    notes: Optional[str] = None
+    notes: str | None = None

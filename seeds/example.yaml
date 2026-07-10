@@ -8,7 +8,8 @@
 # HOW TO CREATE YOURS:
 #   Copy this file to seeds/<YourOrgName>.yaml (e.g. seeds/ConnectBeyondFestival.yaml)
 #   Fill it in with grants you already know about.
-#   Run: python main.py discover profiles/my_org.yaml
+#   Run /granted:discover-grants profiles/my_org.yaml — the skill imports your
+#   seed file before searching.
 #
 # STATUS OPTIONS:
 #   new       — not yet drafted (agent will draft this)
