@@ -8,7 +8,6 @@ import json
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 import yaml
 from pydantic import ValidationError
@@ -38,7 +37,8 @@ class Ledger:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
             raise LedgerError(
-                f"Ledger file {self.path} is not valid JSON (line {e.lineno}, column {e.colno}: {e.msg}). "
+                f"Ledger file {self.path} is not valid JSON "
+                f"(line {e.lineno}, column {e.colno}: {e.msg}). "
                 f"Fix or delete the file and re-run discovery."
             ) from e
         if not isinstance(data, dict):
@@ -69,11 +69,12 @@ class Ledger:
         """Add a new entry. Returns True if added, False if already exists."""
         if entry.grant_id in self._entries:
             return False
-        entry.discovered_at = datetime.now().isoformat()
+        if entry.discovered_at is None:
+            entry.discovered_at = datetime.now().isoformat()
         self._entries[entry.grant_id] = entry
         return True
 
-    def get(self, grant_id: str) -> Optional[LedgerEntry]:
+    def get(self, grant_id: str) -> LedgerEntry | None:
         return self._entries.get(grant_id)
 
     def update(self, grant_id: str, **kwargs):
@@ -107,7 +108,7 @@ class Ledger:
         data = yaml.safe_load(seed_path.read_text(encoding="utf-8")) or {}
         added = 0
         for item in data.get("grants", []):
-            url = item.get("url", "").rstrip("/")
+            url = (item.get("url") or "").rstrip("/")
             if not url:
                 continue
             status_raw = item.get("status", "new")

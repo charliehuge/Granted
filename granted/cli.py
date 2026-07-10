@@ -282,7 +282,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_save.add_argument(
         "--sections", required=True,
         help="Draft sections as JSON: '@file.json' to read a file, '-' for stdin, or inline JSON. "
-             "Keys are section names (or the funder's exact questions), values are the drafted text.",
+             "Keys are section names (or the funder's exact questions), values are the drafted "
+             "text.",
     )
     p_save.add_argument("--deadline", help="Deadline (defaults to the ledger entry's).")
     p_save.add_argument("--amount", type=float, help="Amount requested in dollars.")

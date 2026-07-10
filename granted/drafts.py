@@ -14,19 +14,29 @@ from .models import ApplicationDraft
 def safe_filename_title(title: str) -> str:
     """Sanitize a grant title for use in a filename.
 
-    Falls back to 'draft' when nothing survives sanitization (e.g. a title
-    of all symbols), so we never produce a bare '<timestamp>_.md'.
+    Falls back to 'draft' when nothing meaningful survives sanitization
+    (e.g. a title of all symbols), so we never produce a filename that is
+    just a timestamp and underscores.
     """
     safe = "".join(c if c.isalnum() or c in " -" else "_" for c in title)[:50].strip()
-    return safe or "draft"
+    if not safe.strip("_- "):
+        return "draft"
+    return safe
 
 
 def write_draft_markdown(draft: ApplicationDraft, output_dir: Path) -> str:
     """Write the draft as Markdown into output_dir. Returns the filename."""
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"{timestamp}_{safe_filename_title(draft.grant_title)}.md"
+    stem = f"{timestamp}_{safe_filename_title(draft.grant_title)}"
+    filename = f"{stem}.md"
     filepath = output_dir / filename
+    counter = 2
+    while filepath.exists():
+        # Same title drafted within the same second — don't silently overwrite.
+        filename = f"{stem}-{counter}.md"
+        filepath = output_dir / filename
+        counter += 1
 
     lines = [
         f"# Grant Application Draft: {draft.grant_title}",

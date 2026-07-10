@@ -1,0 +1,11 @@
+{
+  "name": "granted",
+  "version": "0.1.0",
+  "description": "AI-powered grant discovery and application drafting for nonprofits — find grants, score fit, track a ledger, and draft applications through Claude Code skills.",
+  "author": {
+    "name": "Charlie Huguenard"
+  },
+  "homepage": "https://github.com/charliehuge/granted",
+  "repository": "https://github.com/charliehuge/granted",
+  "license": "GPL-3.0"
+}

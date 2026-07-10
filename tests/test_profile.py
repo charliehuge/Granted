@@ -3,9 +3,9 @@ Tests for NonprofitProfile — the seam between profile data and its representat
 """
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from granted.models import NonprofitProfile
-
 
 EXAMPLE_PROFILE = "profiles/example.yaml"
 
@@ -40,25 +40,27 @@ def test_from_yaml_file_missing_file_raises():
 
 
 def test_from_yaml_file_invalid_yaml_raises():
-    import tempfile, os
+    import os
+    import tempfile
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False, encoding="utf-8") as f:
         f.write("name: [\nbad yaml")
         tmp = f.name
     try:
-        with pytest.raises(Exception):
+        with pytest.raises(yaml.YAMLError):
             NonprofitProfile.from_yaml_file(tmp)
     finally:
         os.unlink(tmp)
 
 
 def test_from_yaml_file_missing_required_field_raises():
-    import tempfile, os
+    import os
+    import tempfile
     # 'mission' is required; omitting it should raise a validation error
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False, encoding="utf-8") as f:
         f.write("name: Test Org\nheadquarters_state: NC\nheadquarters_city: Asheville\n")
         tmp = f.name
     try:
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError):
             NonprofitProfile.from_yaml_file(tmp)
     finally:
         os.unlink(tmp)
@@ -105,5 +107,6 @@ def test_annual_budget_parsed_from_string():
 
 
 def test_program_budget_parsed_from_string():
-    profile = _minimal_profile(programs=[{"name": "P1", "description": "Desc", "budget": "$50,000"}])
+    program = {"name": "P1", "description": "Desc", "budget": "$50,000"}
+    profile = _minimal_profile(programs=[program])
     assert profile.programs[0].budget == 50_000.0
