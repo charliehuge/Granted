@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,20 +7,20 @@ name = "granted"
 version = "0.1.0"
 description = "AI-powered grant discovery and application drafting for nonprofits, as a Claude Code plugin"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 license = "GPL-3.0-only"
 authors = [
     { name = "Charlie Huguenard" },
 ]
 dependencies = [
-    "pydantic>=2.0.0",
-    "pyyaml>=6.0.0",
+    "pydantic>=2.13",
+    "pyyaml>=6.0.3",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0.0",
-    "ruff",
+    "pytest>=9.1",
+    "ruff>=0.16",
 ]
 
 [project.urls]
@@ -32,7 +32,7 @@ include = ["granted*"]
 exclude = ["skills*", "profiles*", "seeds*", "outputs*", "tests*"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py314"
 line-length = 100
 
 [tool.ruff.lint]

@@ -204,6 +204,7 @@ __marimo__/
 
 # Claude Code
 .claude/settings.local.json
+.claude/worktrees/
 
 # Granted — private nonprofit data (never commit real org data)
 # Only template.yaml and example.yaml (fictional org) are committed.
