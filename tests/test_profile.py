@@ -1,13 +1,16 @@
 """
 Tests for NonprofitProfile — the seam between profile data and its representations.
 """
+from pathlib import Path
+
 import pytest
 import yaml
 from pydantic import ValidationError
 
 from granted.models import NonprofitProfile
 
-EXAMPLE_PROFILE = "profiles/example.yaml"
+# Resolved against this file so the suite passes regardless of pytest's CWD.
+EXAMPLE_PROFILE = str(Path(__file__).resolve().parent.parent / "profiles" / "example.yaml")
 
 
 # ---------------------------------------------------------------------------
@@ -80,11 +83,6 @@ def _minimal_profile(**kwargs) -> NonprofitProfile:
     return NonprofitProfile(**{**defaults, **kwargs})
 
 
-def test_programmatic_source_yaml_is_non_empty():
-    profile = _minimal_profile()
-    assert profile.source_yaml
-
-
 def test_programmatic_source_yaml_contains_field_values():
     profile = _minimal_profile(name="Demo Nonprofit", mission="Serve the community")
     assert "Demo Nonprofit" in profile.source_yaml
@@ -100,6 +98,39 @@ def test_programmatic_source_yaml_is_valid_yaml():
 # ---------------------------------------------------------------------------
 # Pydantic validation
 # ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "missing", ["name", "mission", "headquarters_state", "headquarters_city"]
+)
+def test_each_required_field_is_actually_required(missing):
+    fields = dict(
+        name="Test Org",
+        mission="Help people",
+        headquarters_state="NC",
+        headquarters_city="Asheville",
+    )
+    del fields[missing]
+    with pytest.raises(ValidationError) as excinfo:
+        NonprofitProfile(**fields)
+    assert missing in str(excinfo.value)
+
+
+def test_from_yaml_file_unknown_key_raises(tmp_path):
+    # extra="forbid": a typo'd profile key fails loudly instead of being
+    # silently dropped.
+    profile_path = tmp_path / "typo.yaml"
+    profile_path.write_text(
+        "name: Test Org\n"
+        "mission: Help people\n"
+        "headquarters_state: NC\n"
+        "headquarters_city: Asheville\n"
+        "websit: https://example.org\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValidationError) as excinfo:
+        NonprofitProfile.from_yaml_file(str(profile_path))
+    assert "websit" in str(excinfo.value)
+
 
 def test_annual_budget_parsed_from_string():
     profile = _minimal_profile(annual_budget="$1,250,000")

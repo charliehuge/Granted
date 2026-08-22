@@ -9,6 +9,7 @@ never touched.
 import json
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -124,6 +125,108 @@ def test_save_draft_allows_redrafting_drafted_grant(org_dir):
         "--sections", '{"Summary": "Take two."}',
     )
     assert second.returncode == 0, second.stderr
+    second_path = org_dir / json.loads(second.stdout)["draft_path"]
+    assert "Take two." in second_path.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# unknown grant IDs — the CLI exits non-zero so a skill can't silently
+# mutate the wrong entry
+# ---------------------------------------------------------------------------
+
+def test_update_unknown_grant_id_exits_nonzero(org_dir):
+    result = run_cli(
+        org_dir, "update", "--profile", PROFILE,
+        "--grant-id", "https://a.org/never-added", "--status", "skipped",
+    )
+    assert result.returncode == 1
+    assert "is not in the ledger" in result.stderr
+
+
+def test_save_draft_unknown_grant_id_exits_nonzero_and_writes_nothing(org_dir):
+    result = run_cli(
+        org_dir, "save-draft", "--profile", PROFILE,
+        "--grant-id", "https://a.org/never-added",
+        "--title", "Arts Grant", "--funder", "A Funder",
+        "--sections", '{"Summary": "Text."}',
+    )
+    assert result.returncode == 1
+    assert "is not in the ledger" in result.stderr
+    outputs = org_dir / "outputs"
+    assert not outputs.exists() or not any(outputs.iterdir())
+
+
+# ---------------------------------------------------------------------------
+# persisted state — assert what lands in the ledger file (via a fresh
+# process), not just the JSON echoed by the mutating command
+# ---------------------------------------------------------------------------
+
+def test_add_round_trips_fields_through_the_ledger(org_dir):
+    grant_id = _add_grant(org_dir)
+    entries = json.loads(run_cli(org_dir, "list", "--profile", PROFILE).stdout)
+    assert [e["grant_id"] for e in entries] == [grant_id]
+    entry = entries[0]
+    assert entry["title"] == "Arts Grant"
+    assert entry["funder"] == "A Funder"
+    assert entry["fit_score"] == 7
+    assert entry["status"] == "new"
+
+
+def test_add_out_of_range_fit_exits_nonzero(org_dir):
+    result = run_cli(
+        org_dir, "add", "--profile", PROFILE,
+        "--url", "https://a.org/grants/arts", "--title", "Arts Grant",
+        "--funder", "A Funder", "--fit", "99",
+    )
+    assert result.returncode == 1
+    assert "invalid grant entry" in result.stderr
+    assert json.loads(run_cli(org_dir, "list", "--profile", PROFILE).stdout) == []
+
+
+def test_save_draft_flips_new_to_drafted_in_the_ledger(org_dir):
+    grant_id = _add_grant(org_dir)
+    result = run_cli(
+        org_dir, "save-draft", "--profile", PROFILE,
+        "--grant-id", grant_id,
+        "--title", "Arts Grant", "--funder", "A Funder",
+        "--sections", '{"Summary": "Text."}',
+    )
+    assert result.returncode == 0, result.stderr
+    draft_path = json.loads(result.stdout)["draft_path"]
+
+    drafted = json.loads(
+        run_cli(org_dir, "list", "--profile", PROFILE, "--status", "drafted").stdout
+    )
+    assert [e["grant_id"] for e in drafted] == [grant_id]
+    entry = drafted[0]
+    assert entry["draft_path"] == draft_path
+    datetime.fromisoformat(entry["drafted_at"])
+
+    # No `new` entries remain — the next draft-application run won't redo it.
+    remaining = json.loads(
+        run_cli(org_dir, "list", "--profile", PROFILE, "--status", "new").stdout
+    )
+    assert remaining == []
+
+
+def test_seed_persists_grants_to_the_ledger(org_dir):
+    (org_dir / "seeds").mkdir()
+    (org_dir / "seeds" / "Test_Org.yaml").write_text(
+        'grants:\n'
+        '  - url: "https://seeded.org/grant"\n'
+        '    title: "Seeded Grant"\n',
+        encoding="utf-8",
+    )
+    result = run_cli(org_dir, "seed", "--profile", PROFILE)
+    assert result.returncode == 0, result.stderr
+    out = json.loads(result.stdout)
+    assert out["result"] == "seeded"
+    assert out["added"] == 1
+
+    entries = json.loads(run_cli(org_dir, "list", "--profile", PROFILE).stdout)
+    assert [e["grant_id"] for e in entries] == ["https://seeded.org/grant"]
+    assert entries[0]["title"] == "Seeded Grant"
+    assert entries[0]["status"] == "new"
 
 
 # ---------------------------------------------------------------------------

@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from granted.ledger import Ledger, LedgerError, normalize_grant_url, org_slug
 from granted.models import GrantStatus, LedgerEntry
@@ -68,6 +69,13 @@ def test_update_invalid_fit_score_raises_and_ledger_stays_loadable(tmp_path):
     ledger.save()
     reloaded = Ledger(path)
     assert reloaded.get(entry.grant_id).fit_score == 7
+
+
+@pytest.mark.parametrize("bad_score", [0, -1, 11, 100])
+def test_fit_score_out_of_bounds_rejected_at_construction(bad_score):
+    with pytest.raises(ValidationError) as excinfo:
+        _entry("https://a.org/1", fit_score=bad_score)
+    assert "fit_score" in str(excinfo.value)
 
 
 def test_lookup_with_normalized_trailing_slash_url_finds_entry(tmp_path):
