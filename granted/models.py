@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator
 
@@ -122,7 +122,7 @@ class NonprofitProfile(BaseModel):
     previous_answers: list[PreviousAnswer] = Field(default_factory=list)
 
 
-class GrantStatus(str, Enum):
+class GrantStatus(StrEnum):
     new = "new"           # discovered, not yet drafted
     drafting = "drafting" # legacy — kept so existing ledgers load; never set by the current flow
     drafted = "drafted"   # draft saved, awaiting human review

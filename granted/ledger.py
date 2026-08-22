@@ -4,6 +4,8 @@ Grant ledger — per-org JSON file that tracks every discovered grant and its st
 The ledger lives at ledger/<OrgSlug>.json and is gitignored. It persists between
 runs so the agent doesn't rediscover or re-draft grants it's already seen.
 """
+from __future__ import annotations
+
 import hashlib
 import json
 import re
@@ -175,7 +177,7 @@ class Ledger:
         return added
 
     @classmethod
-    def for_profile(cls, profile_name: str, ledger_dir: Path = Path("ledger")) -> "Ledger":
+    def for_profile(cls, profile_name: str, ledger_dir: Path = Path("ledger")) -> Ledger:
         """Load (or create) the ledger for a given org."""
         slug = org_slug(profile_name)
         path = ledger_dir / f"{slug}.json"
