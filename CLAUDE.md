@@ -7,6 +7,8 @@ AI-powered grant discovery and application drafting for nonprofits, packaged as 
 ```
 .claude-plugin/
   plugin.json           Plugin manifest (name "granted", version, GPL-3.0)
+  marketplace.json      Marketplace manifest — lets users install without cloning
+                        (/plugin marketplace add charliehuge/granted → /plugin install granted@granted)
 skills/
   create-profile/       /granted:create-profile — interview → validated profile YAML
   discover-grants/      /granted:discover-grants — WebSearch sweep → fit-scored ledger entries
