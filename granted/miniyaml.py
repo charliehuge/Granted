@@ -14,6 +14,7 @@ of being silently misread.
 from __future__ import annotations
 
 import json
+import math
 
 __all__ = ["MiniYamlError", "load", "dump"]
 
@@ -44,16 +45,20 @@ def _resolve_scalar(text: str):
     if text in _BOOLS:
         return _BOOLS[text]
     # Python's int()/float() accept forms YAML doesn't (underscores, spaces),
-    # so only attempt numeric resolution on clean candidates.
+    # so only attempt numeric resolution on clean candidates. Leading-zero
+    # digit strings ("02139" — zip codes, YAML 1.1 octal territory) stay
+    # strings rather than resolving to a mangled decimal int.
     if not any(ch in text for ch in " _") and text.lower() not in _NON_NUMBERS:
-        try:
-            return int(text)
-        except ValueError:
-            pass
-        try:
-            return float(text)
-        except ValueError:
-            pass
+        body = text[1:] if text[0] in "+-" else text
+        if not (len(body) > 1 and body[0] == "0" and body.isdigit()):
+            try:
+                return int(text)
+            except ValueError:
+                pass
+            try:
+                return float(text)
+            except ValueError:
+                pass
     return text
 
 
@@ -118,12 +123,32 @@ def _strip_comment(s: str) -> str:
                 continue
             if c == quote:
                 quote = None
-        elif c in "\"'":
+        elif c in "\"'" and _quote_opens_span(s, i):
             quote = c
         elif c == "#" and (i == 0 or s[i - 1] in " \t"):
             return s[:i].rstrip()
         i += 1
     return s.rstrip()
+
+
+def _quote_opens_span(s: str, i: int) -> bool:
+    """True if the quote at s[i] starts a quoted scalar.
+
+    A quoted scalar can only begin at the start of a value: the line start,
+    directly after a flow separator, or after a separator plus spaces. A quote
+    anywhere else (an apostrophe in prose, "rock 'n' roll") is literal text in
+    a plain scalar and must not swallow a following ' # ...' comment.
+    """
+    j = i - 1
+    if j < 0:
+        return True
+    if s[j] in "[{,":
+        return True
+    if s[j] not in " \t":
+        return False
+    while j >= 0 and s[j] in " \t":
+        j -= 1
+    return j < 0 or s[j] in ":,-[{"
 
 
 def _fold(lines: list[str]) -> tuple[str, int]:
@@ -133,7 +158,7 @@ def _fold(lines: list[str]) -> tuple[str, int]:
     pending_blanks = 0
     prev_indented = False
     for ln in lines:
-        if not ln:
+        if not ln.strip():
             pending_blanks += 1
             continue
         indented = ln[0] in (" ", "\t")
@@ -163,6 +188,9 @@ class _Parser:
             text = text[1:]
         self.lines = text.splitlines()
         self.pos = 0
+        # Clip-chomped block scalars keep a trailing newline only if the
+        # source actually ends one; splitlines() alone can't tell.
+        self.ends_with_newline = text.endswith("\n")
 
     def error(self, lineno: int, msg: str) -> MiniYamlError:
         return MiniYamlError(f"line {lineno}: {msg}")
@@ -188,7 +216,7 @@ class _Parser:
         if first is None:
             return None
         i, _, content = first
-        if content == "---":
+        if _strip_comment(content) == "---":
             self.pos = i + 1
             first = self.peek()
             if first is None:
@@ -197,7 +225,7 @@ class _Parser:
         trailing = self.peek()
         if trailing is not None:
             ti, _, tcontent = trailing
-            if tcontent in ("---", "..."):
+            if _strip_comment(tcontent) in ("---", "..."):
                 raise self.error(ti + 1, "multiple YAML documents are not supported")
             raise self.error(ti + 1, f"unexpected content after the document: {tcontent!r}")
         return value
@@ -228,9 +256,9 @@ class _Parser:
                 return result
             if actual > indent:
                 raise self.error(i + 1, f"unexpected indent (expected {indent} spaces)")
-            if content in ("---", "..."):
-                raise self.error(i + 1, "multiple YAML documents are not supported")
             content_nc = _strip_comment(content)
+            if content_nc in ("---", "..."):
+                raise self.error(i + 1, "multiple YAML documents are not supported")
             split = _split_key(content_nc, i + 1)
             if split is None:
                 raise self.error(i + 1, f"expected a 'key: value' mapping entry, got {content!r}")
@@ -330,12 +358,12 @@ class _Parser:
         while i < len(self.lines):
             raw = self.lines[i]
             if not raw.strip():
-                block.append("")
+                block.append(raw)
                 i += 1
                 continue
-            lead = len(raw) - len(raw.lstrip(" \t"))
-            if "\t" in raw[:lead]:
-                raise self.error(i + 1, "tab characters are not allowed in indentation; use spaces")
+            # Only spaces count as indentation here — a tab after the block's
+            # indentation is scalar content (pasted code, say), not an error.
+            lead = len(raw) - len(raw.lstrip(" "))
             if lead <= key_indent:
                 break
             if block_indent is None:
@@ -346,20 +374,32 @@ class _Parser:
             i += 1
         self.pos = i
         if block_indent is None:
-            content_lines: list[str] = []
+            content_lines = ["" for _ in block]
         else:
-            content_lines = [ln[block_indent:] if ln else "" for ln in block]
+            content_lines = [ln[block_indent:] for ln in block]
+        # Trailing whitespace-only lines are empty lines for chomping purposes.
+        j = len(content_lines)
+        while j > 0 and not content_lines[j - 1].strip():
+            content_lines[j - 1] = ""
+            j -= 1
         if style == ">":
             text, trailing = _fold(content_lines)
             body = text + "\n" * trailing
         else:
             body = "\n".join(content_lines)
+        # A scalar that runs to the end of a file with no final newline has no
+        # trailing line break for clip/keep chomping to preserve.
+        at_eof_without_break = self.pos >= len(self.lines) and not self.ends_with_newline
         if chomp == "-":
             return body.rstrip("\n")
         if chomp == "+":
-            return body + "\n" if content_lines else ""
+            if not content_lines:
+                return ""
+            return body if at_eof_without_break else body + "\n"
         clipped = body.rstrip("\n")
-        return clipped + "\n" if clipped else ""
+        if not clipped:
+            return ""
+        return clipped if at_eof_without_break else clipped + "\n"
 
     def _parse_inline_value(self, s: str, lineno: int):
         """Parse a single-line value (already comment-stripped)."""
@@ -384,7 +424,7 @@ class _Parser:
             )
         if c == "!":
             raise self.error(lineno, "YAML tags (!) are not supported")
-        if c == "?":
+        if c == "?" and (len(s) == 1 or s[1] == " "):
             raise self.error(lineno, "complex mapping keys ('? ') are not supported")
         if c == "%":
             raise self.error(lineno, "YAML directives (%) are not supported")
@@ -586,6 +626,8 @@ def _block_style_ok(value) -> bool:
     """True if the value round-trips as a literal block scalar."""
     if not isinstance(value, str) or "\n" not in value:
         return False
+    if any(ch in value for ch in _NON_NL_BREAKS):
+        return False
     if value.endswith("\n\n"):  # trailing blank lines need keep-chomping; quote instead
         return False
     body = value[:-1] if value.endswith("\n") else value
@@ -593,7 +635,7 @@ def _block_style_ok(value) -> bool:
     first = line_list[0]
     if not first or first[0] in (" ", "\t"):
         return False
-    # A whitespace-only line would load back as empty; quote instead.
+    # A whitespace-only trailing line would be clipped on load; quote instead.
     return all(ln == "" or ln.strip() for ln in line_list)
 
 
@@ -605,6 +647,13 @@ def _key_text(key) -> str:
     raise MiniYamlError(f"mapping keys must be strings, got {type(key).__name__}")
 
 
+# Line breaks other than \n: splitlines() splits on all of these, so an
+# emitted line must never contain one. json.dumps escapes the control-range
+# ones unconditionally; the Unicode ones only under ensure_ascii.
+_NON_NL_BREAKS = "\r\v\f\x1c\x1d\x1e\x85\u2028\u2029"
+_UNICODE_BREAKS = "\x85\u2028\u2029"
+
+
 def _scalar_text(value) -> str:
     if value is None:
         return "null"
@@ -612,11 +661,15 @@ def _scalar_text(value) -> str:
         return "true"
     if value is False:
         return "false"
+    if isinstance(value, float) and not math.isfinite(value):
+        raise MiniYamlError("cannot dump non-finite float values (inf/nan)")
     if isinstance(value, (int, float)):
         return str(value)
     if isinstance(value, str):
         if _plain_safe(value):
             return value
+        if any(ch in value for ch in _UNICODE_BREAKS):
+            return json.dumps(value)  # ensure_ascii escapes \x85, \u2028, \u2029
         return json.dumps(value, ensure_ascii=False)
     raise MiniYamlError(f"cannot dump value of type {type(value).__name__}")
 
@@ -625,7 +678,7 @@ def _plain_safe(s: str) -> bool:
     """True if s can be emitted unquoted and load back as the identical string."""
     if not s or s != s.strip():
         return False
-    if any(ch in s for ch in "\n\t"):
+    if any(ch in s for ch in "\n\t" + _NON_NL_BREAKS):
         return False
     if s[0] in "-?:,[]{}#&*!|>'\"%@`":
         return False

@@ -40,6 +40,11 @@ REPO = Path(__file__).resolve().parent.parent
         ("key: no", "no"),
         ("key: 1_000", "1_000"),                 # YAML has no underscore ints
         ("key: nan", "nan"),                     # not resolved to float("nan")
+        ("key: 02139", "02139"),                 # leading-zero zip codes stay strings
+        ("key: -042", "-042"),
+        ("key: 0", 0),
+        ("key: 0.5", 0.5),
+        ("key: ?maybe", "?maybe"),               # only '? ' is reserved
         ("key: https://example.org/#anchor", "https://example.org/#anchor"),
         ("key: value: with colon", "value: with colon"),
     ],
@@ -79,6 +84,16 @@ def test_full_line_and_inline_comments():
         "c: path#fragment\n"
     )
     assert load(text) == {"a": 1, "b": "kept # not a comment", "c": "path#fragment"}
+
+
+def test_apostrophe_in_plain_scalar_does_not_swallow_comment():
+    # A mid-word quote is literal prose, not the start of a quoted span; the
+    # trailing comment must still be stripped.
+    assert load("notes: it's a strong fit # verify eligibility first") == {
+        "notes": "it's a strong fit"
+    }
+    assert load("notes: rock 'n' roll # c") == {"notes": "rock 'n' roll"}
+    assert load("notes: rock 'n roll # c") == {"notes": "rock 'n roll"}
 
 
 # ---------------------------------------------------------------------------
@@ -147,6 +162,7 @@ def test_empty_document_is_none():
 
 def test_leading_document_marker_is_allowed():
     assert load("---\na: 1\n") == {"a": 1}
+    assert load("--- # a comment\na: 1\n") == {"a": 1}
 
 
 # ---------------------------------------------------------------------------
@@ -165,6 +181,26 @@ def test_literal_block_scalar_keeps_internal_blank_lines():
 def test_literal_block_scalar_strip_and_keep_chomping():
     assert load("key: |-\n  text\n") == {"key": "text"}
     assert load("key: |+\n  text\n\n\nafter: 1") == {"key": "text\n\n\n", "after": 1}
+
+
+def test_blank_only_keep_chomped_block():
+    assert load("key: |+\n\n\nafter: 1") == {"key": "\n\n", "after": 1}
+
+
+def test_clip_block_scalar_at_eof_without_trailing_newline():
+    # The source has no final line break, so clip has nothing to preserve.
+    assert load("key: |\n  text") == {"key": "text"}
+    assert load("key: |\n  text\n") == {"key": "text\n"}
+
+
+def test_tab_inside_block_scalar_content_is_preserved():
+    assert load("key: |\n  line one\n  \tindented with tab\n") == {
+        "key": "line one\n\tindented with tab\n"
+    }
+
+
+def test_whitespace_only_line_inside_literal_block_keeps_spaces():
+    assert load("key: |\n  a\n    \n  b\n") == {"key": "a\n  \nb\n"}
 
 
 def test_literal_block_scalar_preserves_deeper_indentation():
@@ -315,6 +351,19 @@ def test_dump_multiline_strings_as_block_scalars():
 def test_dump_handles_awkward_strings_via_quoting():
     data = {"a": "trailing blank\n\n", "b": " leading space", "c": "line\n  \nweird blank"}
     assert load(dump(data)) == data
+
+
+def test_dump_strings_with_unusual_line_breaks_round_trip():
+    # splitlines() splits on more than \n; these must be quoted, never emitted raw.
+    data = {"a": "x\ry", "b": "x\x85y", "c": "para\u2028sep", "d": "mixed\rin\nlines\n"}
+    assert load(dump(data)) == data
+
+
+def test_dump_non_finite_float_errors():
+    with pytest.raises(MiniYamlError, match="non-finite"):
+        dump({"a": float("inf")})
+    with pytest.raises(MiniYamlError, match="non-finite"):
+        dump({"a": float("nan")})
 
 
 def test_dump_scalars_and_empties():
