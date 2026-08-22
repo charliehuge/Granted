@@ -1,0 +1,16 @@
+{
+  "name": "granted",
+  "owner": {
+    "name": "Charlie Huguenard"
+  },
+  "metadata": {
+    "description": "Grant discovery and application drafting for nonprofits, running entirely inside Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "granted",
+      "source": "./",
+      "description": "AI-powered grant discovery and application drafting for nonprofits — find grants, score fit, track a ledger, and draft applications through Claude Code skills."
+    }
+  ]
+}
