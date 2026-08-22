@@ -9,7 +9,7 @@ No API keys. No config files. No servers. If you have [Claude Code](https://clau
 You'll need:
 
 - [Claude Code](https://claude.com/claude-code) — a subscription/session is all you need
-- Python 3.14+ with `pydantic` and `pyyaml` (used by the plugin's bundled helper CLI): `pip install pydantic pyyaml`
+- Python 3.10+ — any stock install works; the plugin's bundled helper CLI uses only the standard library, so there is nothing to `pip install`
 
 Inside any Claude Code session, install straight from GitHub — no clone required:
 

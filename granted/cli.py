@@ -25,15 +25,19 @@ from datetime import datetime
 from pathlib import Path
 from typing import NoReturn
 
-from pydantic import ValidationError
-
 if __package__ in (None, ""):
     # Running as a script (python3 /path/to/granted/cli.py): make the package importable.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from granted.drafts import write_draft_markdown
 from granted.ledger import Ledger, LedgerError, normalize_grant_url, org_slug
-from granted.models import ApplicationDraft, GrantStatus, LedgerEntry, NonprofitProfile
+from granted.models import (
+    ApplicationDraft,
+    GrantStatus,
+    LedgerEntry,
+    NonprofitProfile,
+    ValidationError,
+)
 
 
 def _fail(message: str) -> NoReturn:
@@ -117,7 +121,7 @@ def cmd_list(args) -> None:
         entries = ledger.entries_by_status(GrantStatus(args.status))
     else:
         entries = ledger.all_entries()
-    _print_json([e.model_dump() for e in entries])
+    _print_json([e.to_dict() for e in entries])
 
 
 def cmd_status(args) -> None:

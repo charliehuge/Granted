@@ -9,10 +9,9 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
 from granted.ledger import Ledger, LedgerError, normalize_grant_url, org_slug
-from granted.models import GrantStatus, LedgerEntry
+from granted.models import GrantStatus, LedgerEntry, ValidationError
 
 
 def _entry(url: str, **kwargs) -> LedgerEntry:
