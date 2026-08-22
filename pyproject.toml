@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,14 +13,14 @@ authors = [
     { name = "Charlie Huguenard" },
 ]
 dependencies = [
-    "pydantic>=2.0.0",
-    "pyyaml>=6.0.0",
+    "pydantic>=2.13",
+    "pyyaml>=6.0.3",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0.0",
-    "ruff",
+    "pytest>=9.1",
+    "ruff>=0.16",
 ]
 
 [project.urls]
