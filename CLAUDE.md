@@ -17,8 +17,9 @@ skills/
   _shared/
     fit-scoring.md      1–10 fit rubric (add to ledger at 6+)
     writing-principles.md  Drafting guidance for structured + narrative formats
-granted/                Helper CLI package (argparse; deps: pydantic>=2, pyyaml)
-  models.py             Pydantic models: NonprofitProfile, LedgerEntry, GrantStatus, ApplicationDraft
+granted/                Helper CLI package (argparse; stdlib only — no third-party deps)
+  models.py             Validated models: NonprofitProfile, LedgerEntry, GrantStatus, ApplicationDraft
+  miniyaml.py           Strict YAML-subset loader/dumper for profiles and seeds
   ledger.py             Ledger load/save/add/update; LedgerError; org_slug()
   cli.py                CLI entry point: add, update, list, status, save-draft, seed
   drafts.py             Deterministic Markdown draft writer for outputs/
@@ -41,10 +42,12 @@ tests/                  pytest suite
 
 **Data lives in the user's CWD** — all data paths (`profiles/`, `ledger/`, `seeds/`, `outputs/`) resolve against the current working directory, not the plugin root. A nonprofit keeps its data in its own folder/repo while the plugin lives elsewhere; one plugin checkout serves any number of orgs.
 
-**Nonprofit profile as YAML** — structured but human-editable, validated via Pydantic on load. One file per nonprofit enables easy multi-org sharing.
+**Nonprofit profile as YAML** — structured but human-editable, validated on load by the stdlib models in `granted/models.py`. One file per nonprofit enables easy multi-org sharing.
+
+**Zero runtime dependencies** — the helper CLI runs on any stock Python ≥3.10 with nothing pip-installed, so a user's machine needs only `python3`. YAML is parsed by `granted/miniyaml.py`, a strict subset loader that raises `MiniYamlError` (with a line number) on constructs outside the subset — anchors, tags, multi-line flow, tab indentation — rather than silently misreading a hand-edited file. CI runs `tests/zero_dep_smoke.py` on Python 3.10 with no install step to keep both claims true.
 
 **Validation hardening:**
-- `NonprofitProfile` uses `extra="forbid"` — misspelled profile keys fail loudly instead of being silently dropped (the `create-profile` skill validates immediately after writing).
+- `NonprofitProfile` rejects unknown keys — misspelled profile keys fail loudly instead of being silently dropped (the `create-profile` skill validates immediately after writing).
 - `LedgerEntry.fit_score` is bounded 1–10 (`ge=1, le=10`).
 - A corrupt or malformed ledger file raises `LedgerError` with a fix-or-delete message rather than being clobbered.
 - `Ledger.update()` raises `KeyError` on unknown grant IDs; the CLI converts that to a non-zero exit.
@@ -53,7 +56,7 @@ tests/                  pytest suite
 
 ```bash
 pip install -e ".[dev]"      # dev setup: the package plus pytest and ruff
-                             # (requirements.txt is the minimal runtime + pytest set, no ruff)
+                             # (the CLI itself has no runtime deps; requirements.txt is just pytest)
 pytest                       # run tests
 ruff check                   # lint (config in pyproject.toml)
 claude plugin validate .     # validate manifest + skills (must pass)
@@ -66,6 +69,6 @@ For manual testing, run `claude --plugin-dir .` from a scratch directory so test
 
 - **New skill:** add `skills/<name>/SKILL.md` with YAML frontmatter (`name`, `description`, optional `argument-hint`, `allowed-tools`). Scope `allowed-tools` tightly — e.g. `Bash(python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py *)` for CLI access. Shared guidance goes in `skills/_shared/`. Re-run `claude plugin validate .`.
 - **New CLI subcommand:** add a `cmd_<name>` handler and a subparser in `granted/cli.py` (`build_parser()`), keeping it deterministic — validation and clear non-zero exits on bad input. Add tests.
-- **New profile fields:** add them to `NonprofitProfile` in `granted/models.py` **and** document them in `profiles/template.yaml` — `extra="forbid"` means the model and template must stay in sync, and the `create-profile` skill reads the template to learn the field set.
+- **New profile fields:** add them to `NonprofitProfile._fields` in `granted/models.py` **and** document them in `profiles/template.yaml` — unknown keys are rejected, so the model and template must stay in sync, and the `create-profile` skill reads the template to learn the field set.
 - **New application sections or writing guidance:** edit `skills/_shared/writing-principles.md`.
 - **Fit-scoring changes:** edit `skills/_shared/fit-scoring.md` (the discover-grants skill links to it).

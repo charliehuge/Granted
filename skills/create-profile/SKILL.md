@@ -10,7 +10,7 @@ Guided onboarding: interview the user, then write and validate a nonprofit profi
 
 ## 1. Learn the field set
 
-Read `${CLAUDE_PLUGIN_ROOT}/profiles/template.yaml` first. It documents every valid field with inline comments and examples. Unknown or misspelled keys are REJECTED by validation (`extra="forbid"` on the Pydantic model), so only use keys that exist in the template.
+Read `${CLAUDE_PLUGIN_ROOT}/profiles/template.yaml` first. It documents every valid field with inline comments and examples. Unknown or misspelled keys are REJECTED by validation, so only use keys that exist in the template.
 
 ## 2. Interview the user
 
@@ -40,7 +40,7 @@ Write the completed profile to `profiles/<org-slug>.yaml` in the current working
 python3 ${CLAUDE_PLUGIN_ROOT}/granted/cli.py list --profile profiles/<org-slug>.yaml
 ```
 
-This loads the profile through the Pydantic models and fails loudly on any malformed or unknown field. If validation fails, fix the YAML and re-validate until it passes (an empty JSON list `[]` is the expected success output for a new org).
+This loads the profile through the CLI's validation models and fails loudly on any malformed or unknown field. If validation fails, fix the YAML and re-validate until it passes (an empty JSON list `[]` is the expected success output for a new org).
 
 ## 5. Next step
 

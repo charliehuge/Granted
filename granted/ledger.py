@@ -12,10 +12,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-import yaml
-from pydantic import ValidationError
-
-from .models import GrantStatus, LedgerEntry
+from . import miniyaml
+from .models import GrantStatus, LedgerEntry, ValidationError
 
 
 class LedgerError(Exception):
@@ -61,7 +59,7 @@ class Ledger:
                 f"got {type(data).__name__}."
             )
         try:
-            self._entries = {k: LedgerEntry(**v) for k, v in data.items()}
+            self._entries = {k: LedgerEntry.from_dict(v) for k, v in data.items()}
         except (ValidationError, TypeError) as e:
             raise LedgerError(
                 f"Ledger file {self.path} contains an invalid entry: {e}. "
@@ -72,7 +70,7 @@ class Ledger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(
             json.dumps(
-                {k: v.model_dump() for k, v in self._entries.items()},
+                {k: v.to_dict() for k, v in self._entries.items()},
                 indent=2,
                 default=str,
             ),
@@ -107,9 +105,7 @@ class Ledger:
             try:
                 setattr(entry, k, v)
             except ValidationError as e:
-                errors = e.errors()
-                detail = errors[0]["msg"] if errors else str(e)
-                raise ValueError(f"invalid value for {k}: {detail}") from e
+                raise ValueError(str(e)) from e
 
     def entries_by_status(self, *statuses: GrantStatus) -> list[LedgerEntry]:
         return [e for e in self._entries.values() if e.status in statuses]
@@ -129,8 +125,8 @@ class Ledger:
         if not seed_path.exists():
             return 0
         try:
-            data = yaml.safe_load(seed_path.read_text(encoding="utf-8")) or {}
-        except yaml.YAMLError as e:
+            data = miniyaml.load(seed_path.read_text(encoding="utf-8")) or {}
+        except miniyaml.MiniYamlError as e:
             raise LedgerError(f"Seed file {seed_path} is not valid YAML: {e}") from e
         if not isinstance(data, dict):
             raise LedgerError(

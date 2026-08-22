@@ -4,10 +4,9 @@ Tests for NonprofitProfile — the seam between profile data and its representat
 from pathlib import Path
 
 import pytest
-import yaml
-from pydantic import ValidationError
 
-from granted.models import NonprofitProfile
+from granted import miniyaml
+from granted.models import NonprofitProfile, ValidationError
 
 # Resolved against this file so the suite passes regardless of pytest's CWD.
 EXAMPLE_PROFILE = str(Path(__file__).resolve().parent.parent / "profiles" / "example.yaml")
@@ -33,8 +32,9 @@ def test_from_yaml_file_source_yaml_is_not_reserialized():
     # Re-serialized YAML loses comments and may reorder keys.
     # Verifies we're preserving the original bytes, not dumping the parsed dict.
     profile = NonprofitProfile.from_yaml_file(EXAMPLE_PROFILE)
-    reserialized = yaml.dump(profile.model_dump(), allow_unicode=True, default_flow_style=False)
+    reserialized = miniyaml.dump(profile.to_dict())
     assert profile.source_yaml != reserialized
+    assert "# Example profile" in profile.source_yaml  # comments survive
 
 
 def test_from_yaml_file_missing_file_raises():
@@ -49,7 +49,7 @@ def test_from_yaml_file_invalid_yaml_raises():
         f.write("name: [\nbad yaml")
         tmp = f.name
     try:
-        with pytest.raises(yaml.YAMLError):
+        with pytest.raises(miniyaml.MiniYamlError):
             NonprofitProfile.from_yaml_file(tmp)
     finally:
         os.unlink(tmp)
@@ -91,12 +91,12 @@ def test_programmatic_source_yaml_contains_field_values():
 
 def test_programmatic_source_yaml_is_valid_yaml():
     profile = _minimal_profile()
-    parsed = yaml.safe_load(profile.source_yaml)
+    parsed = miniyaml.load(profile.source_yaml)
     assert parsed["name"] == "Test Org"
 
 
 # ---------------------------------------------------------------------------
-# Pydantic validation
+# Validation
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize(
